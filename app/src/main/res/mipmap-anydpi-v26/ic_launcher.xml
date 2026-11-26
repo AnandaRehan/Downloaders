@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/downloader_app_icon_20261125_072315" />
+    <foreground android:drawable="@drawable/downloader_app_icon_20261125_072211" />
+    <monochrome android:drawable="@drawable/downloader_app_icon_20261125_072211" />
+</adaptive-icon>
