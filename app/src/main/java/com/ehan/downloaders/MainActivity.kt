@@ -76,16 +76,16 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    Text(
+                    /**Text(
                         text = "chhohhonnotototocoto",
                         style = MaterialTheme.typography.headlineMedium,
-                    )
-                    /**
+                    )*/
+                    
                     App(
                         viewmodel = viewmodel,
                         downloadViewModel = downloadViewModel,
                         initialUrl = sharedLink
-                    )*/
+                    )
                 }
             }
         }
