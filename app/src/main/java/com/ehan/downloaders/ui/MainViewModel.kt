@@ -277,8 +277,11 @@ class MainViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return MainViewModel(application) as T
+                    // Ambil repository secara aman dari custom Application
+                    val app = application as? Downloaders 
+                        ?: throw IllegalStateException("Application must be an instance of Downloaders")
+                    return MainViewModel(application, app.userPreferencesRepository) as T
                 }
             }
-    } 
+    }
 }
