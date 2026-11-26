@@ -105,8 +105,6 @@ import com.ehan.downloaders.data.DownloadData
 import com.ehan.downloaders.data.UraiDataModel
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.ToastType
-import com.ehan.downloaders.tiktok.TikwmService
-import com.ehan.downloaders.tiktok.TikwmData
 import com.ehan.downloaders.DownloadViewModel
 
 object Destinations {
@@ -127,7 +125,6 @@ private data class BottomNavItem(
 fun App(
     viewmodel: MainViewModel,
     downloadViewModel: DownloadViewModel,
-    tikwmService: TikwmService = TikwmService(),
     initialUrl: String = "",
     navController: NavHostController = rememberNavController()
 ) {
