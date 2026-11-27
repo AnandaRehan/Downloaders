@@ -23,6 +23,7 @@ import com.ehan.downloaders.ui.theme.ThemeMode
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.HomeUiState
 import com.ehan.downloaders.model.ToastType
+import com.ehan.downloaders.model.DurationToast
 import com.ehan.downloaders.model.HistoryItem
 import com.ehan.downloaders.model.UiEvent
 import com.ehan.downloaders.util.Format
@@ -85,6 +86,7 @@ class MainViewModel(
 
     val enabledAnalisa: Boolean get() = url.isNotBlank() || uiState !is HomeUiState.Loading
 
+
     fun seedUrl(value: String) {
         if (value.isNotBlank()) url = value.trim()
     }
@@ -98,48 +100,66 @@ class MainViewModel(
         uiState = HomeUiState.Idle
     }
 
-    fun notify(message: String, type: ToastType = ToastType.INFO) {
-        _events.tryEmit(UiEvent(message, type))
+    fun notify(uiEvent: UiEvent) {
+        _events.tryEmit(uiEvent)
     }
 
     fun submit() {
+        if (uiState is HomeUiState.Loading) return
+        uiState = HomeUiState.Loading(
+            message = "Menganalisa...",
+        )
+        viewModelScope.launch {
+            delay(200)
         val value = url.trim()
 
         if (value.isBlank()) {
-            notify("Tempel link dulu ya.", ToastType.ERROR)
-            return
-        }
-        if (!Format.isWebUrl(value)) {
-            notify("Link tidak valid. Periksa kembali.", ToastType.ERROR)
-            return
+            notify(UiEvent(message = "Tempel link dulu ya.", type = ToastType.ERROR))
+            uiState = HomeUiState.Idle
+            return@launch
         }
 
+        if (!Format.isWebUrl(value)) {
+            notify(UiEvent(message = "Link tidak valid. Periksa kembali.", type = ToastType.ERROR))
+            uiState = HomeUiState.Idle
+            return@launch
+        }
+
+        uiState = HomeUiState.Loading(
+            message = "Memproses Link...",
+        )
+
+        delay(200)
         val provider = Providers.detect(value)
         if (provider == null) {
-            notify("Platform belum didukung. Saat ini baru TikTok yang aktif.", ToastType.ERROR)
-            return
+            notify(UiEvent(message = "Platform belum didukung. Saat ini baru TikTok yang aktif.", type = ToastType.ERROR))
+            uiState = HomeUiState.Idle
+            return@launch
         }
         if (!provider.enabled) {
-            notify("${provider.name} segera hadir.", ToastType.INFO)
-            return
+            notify(UiEvent(message ="${provider.name} segera hadir.",type = ToastType.INFO))
+            uiState = HomeUiState.Idle
+            return@launch
         }
-        if (uiState is HomeUiState.Loading) return
-
-        uiState = HomeUiState.Loading(provider)
-        viewModelScope.launch {
+        uiState = HomeUiState.Loading(
+            message = "Mengambil media dari ${provider.name}…",
+            provider = provider
+        )
+        launch {
             runCatching { TiktokRepository.resolve(value) }
                 .onSuccess { result ->
                     uiState = HomeUiState.Success(result)
                     historyStore.add(result)
-                    notify("Media berhasil diambil.", ToastType.SUCCESS)
+                    notify(UiEvent(message ="Media berhasil diambil.", type =ToastType.SUCCESS))
                 }
                 .onFailure { error ->
                     uiState = HomeUiState.Error(
                         provider = provider,
                         message = error.message ?: "Terjadi kesalahan yang tidak diketahui.",
                     )
-                    notify("Gagal mengambil media. Lihat detail di kartu hasil.", ToastType.ERROR)
+                    notify(UiEvent(message ="Gagal mengambil media. Lihat detail di kartu hasil.", type = ToastType.ERROR))
                 }
+        }
         }
     }
 
@@ -159,14 +179,14 @@ class MainViewModel(
             url = item.sourceUrl
             uiState = HomeUiState.Idle
             triggerTabNavigation(Destinations.HOME)
-            notify("Link dimuat dari riwayat. Klik Download.", ToastType.INFO)
+            notify(UiEvent(message = "Link dimuat dari riwayat. Klik Download.", type = ToastType.INFO))
         }
     }
 
     fun clearHistory() {
         viewModelScope.launch {
             historyStore.clear()
-            notify("Riwayat dihapus.", ToastType.SUCCESS)
+            notify(UiEvent(message = "Riwayat dihapus.", type = ToastType.SUCCESS))
         }
     }
 
@@ -174,7 +194,7 @@ class MainViewModel(
     fun download(context: Context, option: DownloadOption) {
         val mediaUrl = Format.safeUrl(option.url)
         if (mediaUrl == null) {
-            notify("Tautan unduhan ini tidak tersedia.", ToastType.ERROR)
+            notify(UiEvent(message = "Tautan unduhan ini tidak tersedia.", type=ToastType.ERROR))
             return
         }
 
@@ -206,9 +226,9 @@ class MainViewModel(
 
             val manager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             manager.enqueue(request)
-            notify("Unduhan dimulai. Cek folder Downloads / notifikasi.", ToastType.SUCCESS)
+            notify(UiEvent(message="Unduhan dimulai. Cek folder Downloads / notifikasi.", type=ToastType.SUCCESS))
         } catch (e: Exception) {
-            notify("Gagal memulai unduhan: ${e.message ?: "coba lagi"}", ToastType.ERROR)
+            notify(UiEvent(message="Gagal memulai unduhan: ${e.message ?: "coba lagi"}", type =ToastType.ERROR))
         }
     }
 

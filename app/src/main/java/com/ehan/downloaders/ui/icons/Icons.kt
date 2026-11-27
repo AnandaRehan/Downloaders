@@ -97,6 +97,172 @@ object Icons {
     return _ArrowDownward!!
   }
 
+  val CopyAll: ImageVector
+  get() {
+    if (_CopyAll != null) {
+      return _CopyAll!!
+    }
+    _CopyAll =
+      ImageVector.Builder(
+          name = "copy_all",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(3f, 18.5f)
+            verticalLineToRelative(-2f)
+            horizontalLineTo(5f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(3f, 15f)
+            verticalLineTo(13f)
+            horizontalLineTo(5f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(3f, 11.5f)
+            verticalLineToRelative(-2f)
+            horizontalLineTo(5f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(6.5f, 22f)
+            verticalLineTo(20f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(-2f)
+            close()
+            moveTo(9f, 18f)
+            quadTo(8.18f, 18f, 7.59f, 17.41f)
+            reflectiveQuadTo(7f, 16f)
+            verticalLineTo(4f)
+            quadTo(7f, 3.17f, 7.59f, 2.59f)
+            reflectiveQuadTo(9f, 2f)
+            horizontalLineToRelative(9f)
+            quadToRelative(0.82f, 0f, 1.41f, 0.59f)
+            reflectiveQuadTo(20f, 4f)
+            verticalLineTo(16f)
+            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
+            reflectiveQuadTo(18f, 18f)
+            horizontalLineTo(9f)
+            close()
+            moveTo(9f, 16f)
+            horizontalLineToRelative(9f)
+            verticalLineTo(4f)
+            horizontalLineTo(9f)
+            verticalLineTo(16f)
+            close()
+            moveToRelative(1f, 6f)
+            verticalLineTo(20f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(10f)
+            close()
+            moveTo(5f, 22f)
+            quadTo(4.18f, 22f, 3.59f, 21.41f)
+            reflectiveQuadTo(3f, 20f)
+            horizontalLineTo(5f)
+            verticalLineToRelative(2f)
+            close()
+            moveToRelative(8.5f, 0f)
+            verticalLineTo(20f)
+            horizontalLineToRelative(2f)
+            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
+            reflectiveQuadTo(13.5f, 22f)
+            close()
+            moveTo(3f, 8f)
+            quadTo(3f, 7.18f, 3.59f, 6.59f)
+            reflectiveQuadTo(5f, 6f)
+            verticalLineTo(8f)
+            horizontalLineTo(3f)
+            close()
+            moveToRelative(10.5f, 2f)
+            close()
+          }
+        }
+        .build()
+    return _CopyAll!!
+  }
+
+  val ContentCopy: ImageVector
+  get() {
+    if (_ContentCopy != null) {
+      return _ContentCopy!!
+    }
+    _ContentCopy =
+      ImageVector.Builder(
+          name = "content_copy",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(9f, 18f)
+            quadTo(8.18f, 18f, 7.59f, 17.41f)
+            reflectiveQuadTo(7f, 16f)
+            verticalLineTo(4f)
+            quadTo(7f, 3.17f, 7.59f, 2.59f)
+            reflectiveQuadTo(9f, 2f)
+            horizontalLineToRelative(9f)
+            quadToRelative(0.82f, 0f, 1.41f, 0.59f)
+            reflectiveQuadTo(20f, 4f)
+            verticalLineTo(16f)
+            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
+            reflectiveQuadTo(18f, 18f)
+            horizontalLineTo(9f)
+            close()
+            moveTo(9f, 16f)
+            horizontalLineToRelative(9f)
+            verticalLineTo(4f)
+            horizontalLineTo(9f)
+            verticalLineTo(16f)
+            close()
+            moveTo(5f, 22f)
+            quadTo(4.18f, 22f, 3.59f, 21.41f)
+            reflectiveQuadTo(3f, 20f)
+            verticalLineTo(6f)
+            horizontalLineTo(5f)
+            verticalLineTo(20f)
+            horizontalLineTo(16f)
+            verticalLineToRelative(2f)
+            horizontalLineTo(5f)
+            close()
+            moveTo(9f, 16f)
+            verticalLineTo(4f)
+            verticalLineTo(16f)
+            close()
+          }
+        }
+        .build()
+    return _ContentCopy!!
+  }
+
   val Home: ImageVector
     get() {
       if (_Home != null) {
@@ -1182,6 +1348,8 @@ object Icons {
 
 private var _ArrowBack: ImageVector? = null
 private var _ArrowDownward: ImageVector? = null
+private var _CopyAll: ImageVector? = null
+private var _ContentCopy: ImageVector? = null
 private var _Home: ImageVector? = null
 private var _HomeFill: ImageVector? = null
 private var _Refresh: ImageVector? = null

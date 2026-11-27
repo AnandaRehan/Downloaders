@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FloatingActionButton
@@ -42,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -84,6 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.ui.screens.AboutScreen
@@ -105,6 +108,8 @@ import com.ehan.downloaders.data.DownloadData
 import com.ehan.downloaders.data.UraiDataModel
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.ToastType
+import com.ehan.downloaders.model.UiEvent
+import com.ehan.downloaders.model.DurationToast
 import com.ehan.downloaders.DownloadViewModel
 
 object Destinations {
@@ -130,7 +135,7 @@ fun App(
 ) {
     val context: Context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope: CoroutineScope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope() // : kotlinx.coroutines.CoroutineScope
     val scrollState: ScrollState = rememberScrollState()
     val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
     var toastType: ToastType by remember { mutableStateOf(ToastType.INFO) }
@@ -145,10 +150,36 @@ fun App(
     LaunchedEffect(Unit) {
         viewmodel.events.collect { event ->
             toastType = event.type
-            snackbarHostState.showSnackbar(event.message)
+            when (val d = event.duration) {
+                is DurationToast.Snackbar -> {
+                    snackbarHostState.showSnackbar(
+                        message = event.message,
+                        withDismissAction = event.withDismissAction,
+                        duration = d.value,
+                    )
+                }
+                is DurationToast.Millis -> {
+                    launch {
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            withDismissAction = true,
+                            duration = SnackbarDuration.Indefinite,
+                        )
+                    }
+                    delay(d.value)
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                }
+                else -> {
+                    snackbarHostState.showSnackbar(
+                        message = event.message,
+                        withDismissAction = event.withDismissAction,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            }
+            delay(125)
         }
     }
-
     LaunchedEffect(initialUrl) {
         if (initialUrl.isNotBlank()) viewmodel.seedUrl(initialUrl)
     }
@@ -219,7 +250,9 @@ fun App(
     fun openSource(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         runCatching { context.startActivity(intent) }
-            .onFailure { viewmodel.notify("Tidak bisa membuka halaman asli.", ToastType.ERROR) }
+            .onFailure { viewmodel.notify(UiEvent(
+                message = "Tidak bisa membuka halaman asli.", type = ToastType.ERROR,
+            )) }
     }
 
     Scaffold(
@@ -322,13 +355,13 @@ fun App(
                 }
             }
         },
-        floatingActionButton = {
+      /*  floatingActionButton = {
             if (currentRoute != Destinations.ABOUT) {
                 FloatingActionButton(onClick = { downloadViewModel.currentDownloadChangeNull() }) {
                     Icon(Icons.Delete, contentDescription = "Hapus")
                 }
             }
-        },
+        },*/
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 ToastCard(message = data.visuals.message, type = toastType)

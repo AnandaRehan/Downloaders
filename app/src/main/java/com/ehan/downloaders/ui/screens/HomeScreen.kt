@@ -1,6 +1,7 @@
 package com.ehan.downloaders.ui.screens
 
 import android.Manifest
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +36,9 @@ import androidx.compose.foundation.layout.width
 // import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.selection.SelectionState
+import androidx.compose.foundation.text.selection.rememberSelectionState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +56,7 @@ import androidx.compose.material3.SnackbarHostState
 //import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -71,10 +77,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.ehan.downloaders.ui.theme.DownloadersTheme
 import com.ehan.downloaders.ui.theme.AppPalette
 import com.ehan.downloaders.ui.theme.BgSoft
@@ -85,6 +96,7 @@ import com.ehan.downloaders.ui.theme.DarkInk
 import com.ehan.downloaders.ui.theme.Border
 import com.ehan.downloaders.ui.theme.BorderStrong
 import com.ehan.downloaders.ui.theme.CardBg
+import com.ehan.downloaders.ui.theme.InputBg
 import com.ehan.downloaders.ui.theme.TextPrimary
 import com.ehan.downloaders.ui.theme.TextMuted
 import com.ehan.downloaders.ui.theme.TikTokColor
@@ -95,6 +107,8 @@ import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.model.Author
 import com.ehan.downloaders.model.HomeUiState
 import com.ehan.downloaders.model.ToastType
+import com.ehan.downloaders.model.UiEvent
+import com.ehan.downloaders.model.DurationToast
 import com.ehan.downloaders.model.DownloadType
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.Stats
@@ -267,6 +281,7 @@ fun MultiDownloaderContent(
     openSource: (String) -> Unit
 ) {
     val wide = false
+
     Column(
         modifier = Modifier
           .fillMaxSize()
@@ -292,7 +307,7 @@ fun MultiDownloaderContent(
 
                 is HomeUiState.Loading -> StateCard(
                     loading = true,
-                    message = "Mengambil media dari ${state.provider.name}…",
+                    message = state.message,
                     detail = "Biasanya selesai dalam beberapa detik.",
                 )
 
@@ -304,6 +319,7 @@ fun MultiDownloaderContent(
                 )
 
                 is HomeUiState.Success -> ResultCard(
+                    notify = viewModel::notify,
                     result = state.result,
                     wide = wide,
                     onDownload = startDownload,
@@ -438,6 +454,7 @@ private fun GhostButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun ResultCard(
+    notify: (UiEvent) -> Unit,
     result: com.ehan.downloaders.model.MediaResult,
     wide: Boolean,
     onDownload: (DownloadOption) -> Unit,
@@ -469,30 +486,89 @@ private fun ResultCard(
             Text("resulkt")
     } else {
         Column(modifier = cardModifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("result")
-           // MediaPreview(result, brand, platformName, wide = false)
-            ResultDetails(result, wide, onDownload, onOpenSource)
+            MediaPreview(result, brand, platformName, wide = false)
+            ResultDetails(
+                notify = { uiState ->
+                    notify(uiState)
+                },
+                result = result,
+                wide = wide,
+                onDownload = onDownload,
+                onOpenSource = onOpenSource,
+            )
         }
     }
 }
 
 @Composable
 private fun ResultDetails(
+    notify: (UiEvent) -> Unit,
     result: com.ehan.downloaders.model.MediaResult,
     wide: Boolean,
     onDownload: (DownloadOption) -> Unit,
     onOpenSource: (String) -> Unit,
+    scope: CoroutineScope = rememberCoroutineScope(),
 ) {
-    Text(
-        text = result.title,
-        color = TextPrimary,
-        fontSize = if (wide) 21.sp else 18.sp,
-        fontWeight = FontWeight.Bold,
-        lineHeight = if (wide) 30.sp else 26.sp,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
+    val clipboard = LocalClipboard.current
+    val caption = result.title // : String
+    var full by remember { mutableStateOf<Boolean>(false) } // : Boolean
+    var disabled1 by remember { mutableStateOf(false) } // : Boolean
+    var disabled2 by remember { mutableStateOf(false) } // : Boolean
+    IconButton(
+        onClick = {
+            disabled1 = true
+            scope.launch {
+                val clipData = ClipData.newPlainText("label", caption)
+                clipboard.setClipEntry(ClipEntry(clipData))
+                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000)))
+                delay(2000)
+                disabled1 = false
+            }
+        },
+        enabled = !disabled1,
+    ) {
+        Icon(
+            imageVector = Icons.ContentCopy,
+            contentDescription = "Copy"
+        )
+    }
+
+    Box(
+        modifier = Modifier
+          .clickable(
+              onClick = {
+                  full = !full
+              }
+          )
+    ) {
+        if (full) {
+            Text(
+                text = caption,
+                color = TextPrimary,
+                fontSize = if (wide) 21.sp else 18.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = if (wide) 30.sp else 26.sp,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Text(
+                text = caption,
+                color = TextPrimary,
+                fontSize = if (wide) 21.sp else 18.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = if (wide) 30.sp else 26.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    AuthorRow(
+        author = result.author,
+        notify = { (message, type) ->
+            notify(UiEvent(message = message, type = type))
+        },
+        scope = scope
     )
-    AuthorRow(result.author)
     StatsGrid(result.stats, wide)
     DownloadGrid(result.downloads, wide, onDownload)
 
@@ -502,13 +578,92 @@ private fun ResultDetails(
             color = TextMuted,
             fontSize = 12.sp,
             textDecoration = TextDecoration.Underline,
-            modifier = Modifier.clickable { onOpenSource(result.sourceUrl) },
+            modifier = Modifier
+                .clickable(
+                    enabled = !disabled2,
+                ){
+                    disabled2 = true
+                    onOpenSource(result.sourceUrl)
+                    scope.launch {
+                        delay(2000)
+                        disabled2 = false
+                    }
+                },
         )
     }
 }
 
 @Composable
-private fun AuthorRow(author: Author) {
+private fun MediaPreview(
+    result: com.ehan.downloaders.model.MediaResult,
+    brand: Color,
+    platformName: String,
+    wide: Boolean,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(if (wide) 3f / 4f else 16f / 9f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(InputBg),
+    ) {
+        if (result.thumbnail.isNotBlank()) {
+            AsyncImage(
+                model = result.thumbnail,
+                contentDescription = "Pratinjau media",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.VideoFile,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.18f),
+                    modifier = Modifier.size(46.dp),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(10.dp)
+                .clip(CircleShape)
+                .background(Color(0xCC040913))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(brand))
+            Spacer(Modifier.width(6.dp))
+            Text(text = platformName, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+
+        val duration = Format.duration(result.duration)
+        if (duration.isNotBlank()) {
+            Text(
+                text = duration,
+                color = TextPrimary,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color(0xD1040913))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: CoroutineScope = rememberCoroutineScope()) {
+   // val selectionState = rememberSelectionState()
+    val clipboard = LocalClipboard.current
+
+    var disabled1 by remember { mutableStateOf(false) } // : Boolean
+    var disabled2 by remember { mutableStateOf(false) } // : Boolean
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (author.avatar.isNotBlank()) {
             AsyncImage(
@@ -538,22 +693,56 @@ private fun AuthorRow(author: Author) {
         }
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(
-                text = author.name,
-                color = TextPrimary,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (author.username.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .clickable(
+                        onClick = {
+                            disabled1 = true
+                            scope.launch {
+                                val clipData = ClipData.newPlainText("label", author.name)
+                                clipboard.setClipEntry(ClipEntry(clipData))
+                                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000)))
+                                delay(2000)
+                                disabled1 = false
+                            }
+                        },
+                        enabled = !disabled1,
+                    )
+            ) {
                 Text(
-                    text = author.username,
-                    color = TextMuted,
-                    fontSize = 12.sp,
+                    text = author.name,
+                    color = TextPrimary,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (author.username.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .clickable(
+                            onClick = {
+                                disabled2 = true
+                                scope.launch {
+                                    val clipData = ClipData.newPlainText("label", author.username)
+                                    clipboard.setClipEntry(ClipEntry(clipData))
+                                    notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000)))
+                                    delay(2000)
+                                    disabled2 = false
+                                }
+                            },
+                            enabled = !disabled2,
+                        )
+                ) {
+                    Text(
+                        text = author.username,
+                        color = TextMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -630,7 +819,8 @@ private fun DownloadGrid(
 }
 
 @Composable
-private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: () -> Unit) {
+private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: () -> Unit, scope: CoroutineScope = rememberCoroutineScope()) {
+    var disabled1 by remember { mutableStateOf(false) } // : Boolean
     val shape = RoundedCornerShape(13.dp)
     val backgroundModifier = if (option.accent) {
         Modifier.background(
@@ -646,7 +836,17 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
             .clip(shape)
             .border(1.dp, if (option.accent) Accent.copy(alpha = 0.38f) else Border, shape)
             .then(backgroundModifier)
-            .clickable(onClick = onClick)
+            .clickable(
+                onClick = {
+                disabled1 = true
+                onClick()
+                scope.launch {
+                    delay(2000)
+                    disabled1 = false
+                }
+            },
+                      enabled = !disabled1,
+                      )
             .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -712,7 +912,8 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
 }
 
 @Composable
-private fun SearchCard(viewModel: MainViewModel) {
+private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = rememberCoroutineScope()) {
+    var disabled1 by remember { mutableStateOf(false) } // : Boolean
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = Color(0xFF161926), // Warna isi pembungkus
@@ -733,8 +934,15 @@ private fun SearchCard(viewModel: MainViewModel) {
 
             // Tombol Download dengan Gradasi Cyan ke Ungu
             Button(
-                onClick = viewModel::submit,
-                //enabled = viewModel.enabledAnalisa,
+                onClick = {
+                    disabled1 = true
+                    scope.launch {
+                        viewModel.submit()
+                        delay(2000)
+                        disabled1 = false
+                    }
+                },
+                enabled = !disabled1,
                 contentPadding = PaddingValues(),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
@@ -938,9 +1146,12 @@ fun LinkInputField(
     urlText: String,
     context: Context = LocalContext.current,
     onUrlChange: (String) -> Unit,
-    notify: (String, ToastType) -> Unit,
+    notify: (UiEvent) -> Unit,
+    scope: CoroutineScope = rememberCoroutineScope(),
     modifier: Modifier = Modifier
 ) {
+    var disabled1 by remember { mutableStateOf(false) } // : Boolean
+    var disabled2 by remember { mutableStateOf(false) } // : Boolean
     OutlinedTextField(
         value = urlText,
         onValueChange = onUrlChange,
@@ -995,7 +1206,10 @@ fun LinkInputField(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable {
+                        .clickable(
+                            enabled = !disabled1,
+                        ) {
+                            disabled1 = true
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val text = try {
                                 clipboard.primaryClip?.let { clip ->
@@ -1006,12 +1220,16 @@ fun LinkInputField(
                             }
                             if (!text.isNullOrBlank()) {
                                 onUrlChange(text)
-                                notify("Link ditempel dari clipboard.", ToastType.SUCCESS)
+                                notify(UiEvent(message="Link ditempel dari clipboard.", type=ToastType.SUCCESS))
                             } else {
-                                notify(
-                                    "Clipboard kosong. Tempel manual dengan tombol paste di keyboard ya.",
-                                    ToastType.ERROR,
-                                )
+                                notify(UiEvent(
+                                    message = "Clipboard kosong. Tempel manual dengan tombol paste di keyboard ya.",
+                                    type = ToastType.ERROR,
+                                ))
+                            }
+                            scope.launch {
+                                delay(2000)
+                                disabled1 = false
                             }
                         }
                 ) {

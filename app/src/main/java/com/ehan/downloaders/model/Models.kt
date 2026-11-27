@@ -1,5 +1,8 @@
 package com.ehan.downloaders.model
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import kotlinx.serialization.Serializable
 
 /** Platform yang tampil sebagai chip di bagian hero. */
@@ -59,11 +62,22 @@ data class HistoryItem(
 
 sealed interface HomeUiState {
     data object Idle : HomeUiState
-    data class Loading(val provider: ProviderInfo) : HomeUiState
+    data class Loading(val message: String, val provider: ProviderInfo? = null) : HomeUiState
     data class Success(val result: MediaResult) : HomeUiState
     data class Error(val provider: ProviderInfo, val message: String) : HomeUiState
 }
 
+sealed class DurationToast {
+    data class Millis(val value: Long = 4000L) : DurationToast()
+    data class Snackbar(val value: SnackbarDuration = SnackbarDuration.Short) : DurationToast()
+}
+
 enum class ToastType { INFO, SUCCESS, ERROR }
 
-data class UiEvent(val message: String, val type: ToastType)
+data class UiEvent(
+    val message: String,
+    val type: ToastType = ToastType.INFO,
+    val duration: DurationToast = DurationToast.Snackbar(),
+    val withDismissAction: Boolean = false,
+)
+
