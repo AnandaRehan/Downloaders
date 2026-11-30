@@ -87,19 +87,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ehan.downloaders.ui.theme.DownloadersTheme
-import com.ehan.downloaders.ui.theme.AppPalette
-import com.ehan.downloaders.ui.theme.BgSoft
-import com.ehan.downloaders.ui.theme.Accent
-import com.ehan.downloaders.ui.theme.Accent2
-import com.ehan.downloaders.ui.theme.Danger
-import com.ehan.downloaders.ui.theme.DarkInk
-import com.ehan.downloaders.ui.theme.Border
-import com.ehan.downloaders.ui.theme.BorderStrong
-import com.ehan.downloaders.ui.theme.CardBg
-import com.ehan.downloaders.ui.theme.InputBg
-import com.ehan.downloaders.ui.theme.TextPrimary
-import com.ehan.downloaders.ui.theme.TextMuted
-import com.ehan.downloaders.ui.theme.TikTokColor
 import com.ehan.downloaders.ui.MainViewModel
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.data.DownloadData
@@ -113,6 +100,7 @@ import com.ehan.downloaders.model.DownloadType
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.Stats
 import com.ehan.downloaders.util.Format
+import com.ehan.downloaders.util.hideIf
 
 @Composable
 fun HomeScreen(
@@ -125,7 +113,6 @@ fun HomeScreen(
     onCommand: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activePalette = AppPalette.fromKey("EMERALD")
     val enabled = text.isNotBlank()
 
     Column(
@@ -177,7 +164,7 @@ fun HomeScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        focusedBorderColor = activePalette.previewPrimary,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
@@ -188,21 +175,8 @@ fun HomeScreen(
                         .size(50.dp)
                         .clip(CircleShape)
                         .background(
-                            if (enabled) {
-                                Brush.linearGradient(
-                                    listOf(
-                                        activePalette.previewPrimary,
-                                        activePalette.previewSecondary
-                                    )
-                                )
-                            } else {
-                                Brush.linearGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.surfaceVariant,
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                )
-                            }
+                            if (enabled) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -285,7 +259,7 @@ fun MultiDownloaderContent(
     Column(
         modifier = Modifier
           .fillMaxSize()
-          .background(Color(0xFF0D0F17)) // Warna background gelap utama
+          .background(MaterialTheme.colorScheme.background)
           .padding(16.dp),
        verticalArrangement = Arrangement.spacedBy(21.dp),
        horizontalAlignment = Alignment.CenterHorizontally
@@ -361,26 +335,22 @@ private fun StepCardr(step: Step) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Border, RoundedCornerShape(18.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.055f), Color.White.copy(alpha = 0.015f)),
-                ),
-            )
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .padding(20.dp),
     ) {
         Column {
             Text(
                 text = step.number,
-                color = Accent,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
             )
             Spacer(Modifier.height(8.dp))
-            Text(text = step.title, color = TextPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+            Text(text = step.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(text = step.body, color = TextMuted, fontSize = 12.5.sp, lineHeight = 20.sp)
+            Text(text = step.body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 20.sp)
         }
     }
 }
@@ -397,36 +367,36 @@ private fun StateCard(
             .fillMaxWidth()
             .padding(top = 38.dp)
             .clip(RoundedCornerShape(24.dp))
-            .border(1.dp, Border, RoundedCornerShape(24.dp))
-            .background(CardBg.copy(alpha = 0.72f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 24.dp, vertical = 46.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(38.dp), color = Accent, strokeWidth = 3.dp)
+            CircularProgressIndicator(modifier = Modifier.size(38.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 3.dp)
         } else {
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(Danger.copy(alpha = 0.14f))
-                    .border(1.dp, Danger.copy(alpha = 0.4f), CircleShape),
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f))
+                    .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = "!", color = Danger, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text(text = "!", color = MaterialTheme.colorScheme.error, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
         Spacer(Modifier.height(7.dp))
         Text(
             text = message,
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 14.5.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Text(
             text = detail,
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.5.sp,
             textAlign = TextAlign.Center,
         )
@@ -441,12 +411,12 @@ private fun StateCard(
 private fun GhostButton(text: String, onClick: () -> Unit) {
     Text(
         text = text,
-        color = TextMuted,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.5.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(9.dp))
-            .border(1.dp, Border, RoundedCornerShape(9.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 7.dp),
     )
@@ -461,15 +431,15 @@ private fun ResultCard(
     onOpenSource: (String) -> Unit,
 ) {
     val provider = Providers.get(result.platform)
-    val brand = provider?.color?.let { Color(it) } ?: TikTokColor
+    val brand = MaterialTheme.colorScheme.primary
     val platformName = provider?.name ?: result.platform
 
     val cardModifier = Modifier
         .fillMaxWidth()
         .padding(top = 38.dp)
         .clip(RoundedCornerShape(24.dp))
-        .border(1.dp, Border, RoundedCornerShape(24.dp))
-        .background(CardBg.copy(alpha = 0.72f))
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+        .background(MaterialTheme.colorScheme.surface)
 
     if (wide && false) {/*
         Row(modifier = cardModifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -515,6 +485,7 @@ private fun ResultDetails(
     var disabled1 by remember { mutableStateOf(false) } // : Boolean
     var disabled2 by remember { mutableStateOf(false) } // : Boolean
     IconButton(
+        modifier = Modifier.hideIf(!full),
         onClick = {
             disabled1 = true
             scope.launch {
@@ -525,7 +496,7 @@ private fun ResultDetails(
                 disabled1 = false
             }
         },
-        enabled = !disabled1,
+        enabled = !disabled1 && full,
     ) {
         Icon(
             imageVector = Icons.ContentCopy,
@@ -544,7 +515,7 @@ private fun ResultDetails(
         if (full) {
             Text(
                 text = caption,
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = if (wide) 21.sp else 18.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = if (wide) 30.sp else 26.sp,
@@ -553,7 +524,7 @@ private fun ResultDetails(
         } else {
             Text(
                 text = caption,
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = if (wide) 21.sp else 18.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = if (wide) 30.sp else 26.sp,
@@ -575,7 +546,7 @@ private fun ResultDetails(
     if (Format.safeUrl(result.sourceUrl) != null) {
         Text(
             text = "Buka halaman asli ↗",
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             textDecoration = TextDecoration.Underline,
             modifier = Modifier
@@ -605,7 +576,7 @@ private fun MediaPreview(
             .fillMaxWidth()
             .aspectRatio(if (wide) 3f / 4f else 16f / 9f)
             .clip(RoundedCornerShape(16.dp))
-            .background(InputBg),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         if (result.thumbnail.isNotBlank()) {
             AsyncImage(
@@ -619,7 +590,7 @@ private fun MediaPreview(
                 Icon(
                     imageVector = Icons.VideoFile,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.18f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier.size(46.dp),
                 )
             }
@@ -630,27 +601,27 @@ private fun MediaPreview(
                 .align(Alignment.TopStart)
                 .padding(10.dp)
                 .clip(CircleShape)
-                .background(Color(0xCC040913))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(brand))
             Spacer(Modifier.width(6.dp))
-            Text(text = platformName, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(text = platformName, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
 
         val duration = Format.duration(result.duration)
         if (duration.isNotBlank()) {
             Text(
                 text = duration,
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(10.dp)
                     .clip(RoundedCornerShape(7.dp))
-                    .background(Color(0xD1040913))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }
@@ -673,19 +644,19 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .border(1.dp, BorderStrong, CircleShape),
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
             )
         } else {
             Box(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Accent, Accent2))),
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = author.name.take(1).uppercase(),
-                    color = DarkInk,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
@@ -711,7 +682,7 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
             ) {
                 Text(
                     text = author.name,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -737,7 +708,7 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
                 ) {
                     Text(
                         text = author.username,
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -763,17 +734,17 @@ private fun StatsGrid(stats: Stats, wide: Boolean) {
         Column(
             modifier = modifier
                 .clip(RoundedCornerShape(11.dp))
-                .border(1.dp, Border, RoundedCornerShape(11.dp))
-                .background(Color.White.copy(alpha = 0.035f))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(11.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
             Text(
                 text = Format.compact(value),
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Text(text = label, color = TextMuted, fontSize = 10.5.sp)
+            Text(text = label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.5.sp)
         }
     }
 
@@ -799,7 +770,7 @@ private fun DownloadGrid(
     onDownload: (DownloadOption) -> Unit,
 ) {
     if (items.isEmpty()) {
-        Text(text = "Tidak ada tautan unduhan untuk media ini.", color = TextMuted, fontSize = 12.5.sp)
+        Text(text = "Tidak ada tautan unduhan untuk media ini.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp)
         return
     }
 
@@ -821,20 +792,18 @@ private fun DownloadGrid(
 @Composable
 private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: () -> Unit, scope: CoroutineScope = rememberCoroutineScope()) {
     var disabled1 by remember { mutableStateOf(false) } // : Boolean
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(13.dp)
     val backgroundModifier = if (option.accent) {
-        Modifier.background(
-            Brush.linearGradient(listOf(Accent.copy(alpha = 0.16f), Accent2.copy(alpha = 0.16f))),
-            shape,
-        )
+        Modifier.background(colors.primary.copy(alpha = 0.12f), shape)
     } else {
-        Modifier.background(Color.White.copy(alpha = 0.035f), shape)
+        Modifier.background(colors.onSurface.copy(alpha = 0.04f), shape)
     }
 
     Row(
         modifier = modifier
             .clip(shape)
-            .border(1.dp, if (option.accent) Accent.copy(alpha = 0.38f) else Border, shape)
+            .border(1.dp, if (option.accent) colors.primary.copy(alpha = 0.35f) else colors.outlineVariant, shape)
             .then(backgroundModifier)
             .clickable(
                 onClick = {
@@ -854,7 +823,7 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
             modifier = Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (option.accent) DarkInk.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.07f)),
+                .background(if (option.accent) colors.primary.copy(alpha = 0.14f) else colors.onSurface.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center,
         ) {
             val icon: ImageVector = when (option.type) {
@@ -866,17 +835,17 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (option.accent) Color(0xFFD7FFF8) else Accent,
+                tint = colors.primary,
                 modifier = Modifier.size(16.dp),
             )
         }
         Spacer(Modifier.width(11.dp))
         Column {
-            Text(text = option.label, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(text = option.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             if (option.sublabel.isNotBlank()) {
                 Text(
                     text = option.sublabel,
-                    color = if (option.accent) TextPrimary.copy(alpha = 0.68f) else TextMuted,
+                    color = colors.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
             }
@@ -888,23 +857,17 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
                 .clip(CircleShape)
                 .then(
                     if (option.accent) {
-                        Modifier.background(Brush.linearGradient(listOf(Accent, Accent2)))
+                        Modifier.background(colors.primary)
                     } else {
-                        Modifier.border(1.dp, Border, CircleShape)
+                        Modifier.border(1.dp, colors.outlineVariant, CircleShape)
                     },
                 ),
             contentAlignment = Alignment.Center,
-        ) {/**
-            Text(
-                text = "↓",
-                color = if (option.accent) DarkInk else Accent,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-            )**/
+        ) {
             Icon(
                 imageVector = Icons.ArrowDownward,
                 contentDescription = null,
-                tint = if (option.accent) DarkInk else Accent,
+                tint = if (option.accent) colors.onPrimary else colors.primary,
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -916,9 +879,8 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
     var disabled1 by remember { mutableStateOf(false) } // : Boolean
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color(0xFF161926), // Warna isi pembungkus
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)), // Border tipis
-        shadowElevation = 8.dp, // Efek mengambang
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -932,7 +894,6 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
                 notify = viewModel::notify
             )
 
-            // Tombol Download dengan Gradasi Cyan ke Ungu
             Button(
                 onClick = {
                     disabled1 = true
@@ -943,28 +904,21 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
                     }
                 },
                 enabled = !disabled1,
-                contentPadding = PaddingValues(),
                 shape = RoundedCornerShape(12.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
                 modifier = Modifier
                   .fillMaxWidth()
                   .height(48.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                      .fillMaxSize()
-                      .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(Color(0xFF6EE7B7), Color(0xFFA78BFA))
-                            )
-                        ),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                ) {
-                    Text(
-                        text = "Analisa",
-                        color = Color.Black,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
+                Text(
+                    text = "Analisa",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }
@@ -991,7 +945,7 @@ fun MultiDownloaderConten(
     Column(
         modifier = Modifier
           .fillMaxSize()
-          .background(Color(0xFF0D0F17)) // Warna background gelap utama
+          .background(MaterialTheme.colorScheme.background)
           .padding(16.dp),
        verticalArrangement = Arrangement.spacedBy(21.dp),
        horizontalAlignment = Alignment.CenterHorizontally
@@ -1101,9 +1055,8 @@ fun ContentInScroll(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF151824), // Warna kartu gelap
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)), // Garis tepi halus
-        shadowElevation = 4.dp, // Bayangan ringan agar terlihat mengambang
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
           .fillMaxWidth()
           .padding(16.dp)
@@ -1122,19 +1075,19 @@ fun StepCard(number: String, title: String, description: String) {
         ) {
             Text(
                 text = number,
-                color = Color(0xFF38BDF8), // Warna biru cyan untuk angka
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = title,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = description,
-                color = Color(0xFF9CA3AF), // Warna abu-abu terang untuk deskripsi
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
         }
@@ -1159,7 +1112,7 @@ fun LinkInputField(
         placeholder = {
             Text(
                 text = "Tempel link di sini...",
-                color = Color(0xFF6B7280),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
         },
@@ -1168,7 +1121,7 @@ fun LinkInputField(
             Icon(
                 imageVector = Icons.Link2,
                 contentDescription = "Link Icon",
-                tint = Color(0xFF9CA3AF),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         },
@@ -1186,13 +1139,13 @@ fun LinkInputField(
                         modifier = Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.12f))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                             .clickable { onUrlChange("") } // Mengosongkan teks saat diklik
                     ) {
                         Icon(
                             imageVector = Icons.Close,
                             contentDescription = "Hapus teks",
-                            tint = Color(0xFFD1D5DB),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -1201,8 +1154,8 @@ fun LinkInputField(
                 // Tombol Kotak Paste Clipboard
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color.White.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(8.dp))
@@ -1237,7 +1190,7 @@ fun LinkInputField(
                         Icon(
                             imageVector = Icons.ContentPaste,
                             contentDescription = "Tempel dari clipboard",
-                            tint = Color(0xFFD1D5DB),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1246,13 +1199,13 @@ fun LinkInputField(
         },
         // Pengaturan warna border (garis tepi menyala saat kolom diklik/fokus)
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            focusedContainerColor = Color(0xFF0F121C),
-            unfocusedContainerColor = Color(0xFF0F121C),
-            focusedBorderColor = Color(0xFF38BDF8), // Border biru cyan saat aktif
-            unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
-            cursorColor = Color(0xFF38BDF8)
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+            focusedContainerColor = MaterialTheme.colorScheme.background,
+            unfocusedContainerColor = MaterialTheme.colorScheme.background,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            cursorColor = MaterialTheme.colorScheme.primary
         ),
         shape = RoundedCornerShape(12.dp),
         modifier = modifier.fillMaxWidth()

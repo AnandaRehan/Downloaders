@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,10 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,12 +44,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.collectLatest
 import com.ehan.downloaders.model.HistoryItem
-import com.ehan.downloaders.ui.theme.Accent
-import com.ehan.downloaders.ui.theme.Bg
-import com.ehan.downloaders.ui.theme.InputBg
-import com.ehan.downloaders.ui.theme.Border
-import com.ehan.downloaders.ui.theme.TextPrimary
-import com.ehan.downloaders.ui.theme.TextMuted
 import com.ehan.downloaders.ui.MainViewModel
 import com.ehan.downloaders.util.Format
 
@@ -71,9 +63,7 @@ fun HistoriScreen(
         }
     }*/
 
-    Box(modifier = Modifier.fillMaxSize().background(Bg)) {
-        BackgroundGlows()
-
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val compact = maxWidth < 620.dp
             
@@ -133,45 +123,15 @@ fun HistoriScreen(viewModel: MainViewModel) {
 }
 */
 @Composable
-private fun BackgroundGlows() {
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .offset(x = (-180).dp, y = (-280).dp)
-                .size(620.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0xFF0EA5E9).copy(alpha = 0.38f), Color.Transparent),
-                    ),
-                )
-                .blur(90.dp),
-        )
-        Box(
-            modifier = Modifier
-                .offset(x = 340.dp, y = 180.dp)
-                .size(620.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0xFF7C3AED).copy(alpha = 0.34f), Color.Transparent),
-                    ),
-                )
-                .blur(90.dp),
-        )
-    }
-}
-
-@Composable
 private fun GhostButton(text: String, onClick: () -> Unit) {
     Text(
         text = text,
-        color = TextMuted,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.5.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(9.dp))
-            .border(1.dp, Border, RoundedCornerShape(9.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 7.dp),
     )
@@ -193,7 +153,7 @@ private fun HistorySection(
         ) {
             Text(
                 text = "Riwayat terakhir", 
-                color = Color(0xFFC9D6EE), 
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp, 
                 fontWeight = FontWeight.Bold
             )
@@ -262,8 +222,8 @@ private fun HistoryCard(item: HistoryItem, modifier: Modifier, onClick: () -> Un
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, Border, RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.045f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -280,14 +240,14 @@ private fun HistoryCard(item: HistoryItem, modifier: Modifier, onClick: () -> Un
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF16233A), InputBg))),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         }
         Spacer(Modifier.width(11.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.title,
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -295,12 +255,12 @@ private fun HistoryCard(item: HistoryItem, modifier: Modifier, onClick: () -> Un
             )
             Text(
                 text = "${item.platformName} · ${Format.timeAgo(item.time)}",
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(text = "↻", color = Accent, fontSize = 15.sp, modifier = Modifier.alpha(0.6f))
+        Text(text = "↻", color = MaterialTheme.colorScheme.primary, fontSize = 15.sp, modifier = Modifier.alpha(0.7f))
     }
 }

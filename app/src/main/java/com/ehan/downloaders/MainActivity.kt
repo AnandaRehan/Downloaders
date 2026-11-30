@@ -34,14 +34,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ehan.downloaders.ui.theme.AppPalette
 import com.ehan.downloaders.ui.theme.ThemeMode
 import com.ehan.downloaders.ui.MainViewModel
 import com.ehan.downloaders.ui.App
@@ -72,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
-            DownloadersTheme {
+            DownloadersTheme(darkTheme = isDark) {
                 val downloadViewModel: DownloadViewModel = viewModel(
                     factory = DownloadViewModelFactory(
                         downloadDao = database.downloadDao()

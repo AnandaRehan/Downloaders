@@ -274,13 +274,6 @@ class MainViewModel(
         }
     }
 
-    fun selectAccentColor(color: String) {
-        viewModelScope.launch {
-            repository.setAccentColor(color)
-            _statusMessage.value = UiNotification(message = "Warna aksen diubah ke $color")
-        }
-    }
-
     fun resetToDefaults() {
         viewModelScope.launch {
             repository.clearAll()

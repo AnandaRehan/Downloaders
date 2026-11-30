@@ -93,17 +93,6 @@ import com.ehan.downloaders.ui.screens.AboutScreen
 import com.ehan.downloaders.ui.screens.HistoriScreen
 import com.ehan.downloaders.ui.screens.HomeScreen
 import com.ehan.downloaders.ui.screens.MultiDownloaderContent
-import com.ehan.downloaders.ui.theme.AppPalette
-import com.ehan.downloaders.ui.theme.BgSoft
-import com.ehan.downloaders.ui.theme.Accent
-import com.ehan.downloaders.ui.theme.Accent2
-import com.ehan.downloaders.ui.theme.Danger
-import com.ehan.downloaders.ui.theme.Border
-import com.ehan.downloaders.ui.theme.BorderStrong
-import com.ehan.downloaders.ui.theme.CardBg
-import com.ehan.downloaders.ui.theme.TextPrimary
-import com.ehan.downloaders.ui.theme.TextMuted
-import com.ehan.downloaders.ui.theme.TikTokColor
 import com.ehan.downloaders.data.DownloadData
 import com.ehan.downloaders.data.UraiDataModel
 import com.ehan.downloaders.model.DownloadOption
@@ -256,7 +245,7 @@ fun App(
     }
 
     Scaffold(
-        containerColor = Color(0xFF0D0F17),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -269,14 +258,14 @@ fun App(
                     
                         Text(
                             text = "Lashint Downnloader",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.titleLarge
                         )
                         IconButton(
                             modifier = Modifier.testTag("info_button"),
                         colors = IconButtonDefaults.iconButtonColors(
                             containerColor = Color.Transparent,
-                            contentColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             disabledContainerColor = Color.Transparent,
                             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         ),
@@ -292,13 +281,9 @@ fun App(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-    containerColor = Color.Transparent,
-    titleContentColor = Color.White
-)
-                    /** TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color.Transparent,
-                    titleContentColor = Color.White
-                )*/
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                )
             )
             /**
             TopAppBar(title = { Text(currentTitle) }) {
@@ -317,8 +302,8 @@ fun App(
         },
         bottomBar = {
             NavigationBar(
-                containerColor = Color(0xFF131622), // Warna gelap serasi dengan tema
-                tonalElevation = 8.dp
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 0.dp
             ) {
                 navItems.forEach { item ->
                     val isSelected = (currentDestination?.hierarchy?.any { it.route == item.route } == true) || (currentRoute == item.route)
@@ -345,11 +330,11 @@ fun App(
                         },
                         label = { Text(item.label) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color(0xFF38BDF8),
-                            selectedTextColor = Color(0xFF38BDF8),
-                            indicatorColor = Color(0xFF38BDF8).copy(alpha = 0.15f),
-                            unselectedIconColor = Color(0xFF9CA3AF),
-                            unselectedTextColor = Color(0xFF9CA3AF)
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }
@@ -396,10 +381,10 @@ fun App(
 
 @Composable
 private fun ToastCard(message: String, type: ToastType) {
+    val colorScheme = MaterialTheme.colorScheme
     val color = when (type) {
-        ToastType.SUCCESS -> Accent
-        ToastType.ERROR -> Danger
-        ToastType.INFO -> Accent2
+        ToastType.ERROR -> colorScheme.error
+        else -> colorScheme.primary
     }
     val glyph = when (type) {
         ToastType.SUCCESS -> "✓"
@@ -411,8 +396,8 @@ private fun ToastCard(message: String, type: ToastType) {
             .fillMaxWidth()
             .padding(18.dp)
             .clip(RoundedCornerShape(13.dp))
-            .border(1.dp, BorderStrong, RoundedCornerShape(13.dp))
-            .background(Color(0xF50B1324))
+            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(13.dp))
+            .background(colorScheme.surfaceContainerHigh)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -426,6 +411,7 @@ private fun ToastCard(message: String, type: ToastType) {
             Text(text = glyph, color = color, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
         }
         Spacer(Modifier.width(10.dp))
-        Text(text = message, color = TextPrimary, fontSize = 12.8.sp, lineHeight = 19.sp)
+        Text(text = message, color = colorScheme.onSurface, fontSize = 12.8.sp, lineHeight = 19.sp)
     }
 }
+

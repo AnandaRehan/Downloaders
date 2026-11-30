@@ -18,7 +18,6 @@ data class UserPreferences(
     val isDarkTheme: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val counter: Int = 0,
-    val accentColor: String = "Indigo",
     val themeMode: String = ThemeMode.SYSTEM.label
 )
 
@@ -30,7 +29,6 @@ class UserPreferencesRepository(
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val COUNTER = intPreferencesKey("counter")
-        val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val THEMEMODE = stringPreferencesKey("theme_mode")
     }
 
@@ -47,14 +45,12 @@ class UserPreferencesRepository(
             val isDarkTheme: Boolean = preferences[PreferencesKeys.DARK_THEME] ?: false
             val notificationsEnabled: Boolean = preferences[PreferencesKeys.NOTIFICATIONS_ENABLED] ?: true
             val counter: Int = preferences[PreferencesKeys.COUNTER] ?: 0
-            val accentColor: String = preferences[PreferencesKeys.ACCENT_COLOR] ?: "Indigo"
             val themeMode: String = preferences[PreferencesKeys.THEMEMODE] ?: (ThemeMode.SYSTEM).label
             UserPreferences(
                 username = username,
                 isDarkTheme = isDarkTheme,
                 notificationsEnabled = notificationsEnabled,
                 counter = counter,
-                accentColor = accentColor,
                 themeMode = themeMode
             )
         }
@@ -115,12 +111,6 @@ class UserPreferencesRepository(
 
     suspend fun resetCounter() {
         setCounter(0)
-    }
-
-    suspend fun setAccentColor(color: String) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ACCENT_COLOR] = color
-        }
     }
 
     suspend fun clearAll() {
