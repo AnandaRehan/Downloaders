@@ -67,13 +67,13 @@ private data class TiktokAuthor(
 private data class TiktokMusicInfo(val play: String? = null)
 
 private val localData: Map<String, TiktokResponse> = mapOf(
-    "https://vt.tiktok.com/ZSsrVctF8/" to TiktokResponse(
+    "tiktoktest1" to TiktokResponse( // https://vt.tiktok.com/ZSsrVctF8/
         code = 0,
         msg = "success",
         data = TiktokData(
             id = "7711631296107203847",
             awemeId = "v14025g50000dc2jeq7og65np6l87s8g",
-            title = "Local: Mau deploy website tanpa biaya? Kenali lima layanan hosting gratis beserta kelebihan dan batasannya, mulai dari website statis hingga aplikasi berbasis PHP. #HostingGratis #WebDevelopment #Cloudflare #Vercel #Developer",
+            title = "Mau deploy website tanpa biaya? Kenali lima layanan hosting gratis beserta kelebihan dan batasannya, mulai dari website statis hingga aplikasi berbasis PHP. #HostingGratis #WebDevelopment #Cloudflare #Vercel #Developer",
             author = TiktokAuthor(
                 nickname = "K1NZETTT",
                 uniqueId = "alieee27_",
@@ -121,6 +121,14 @@ object TiktokRepository {
         install(HttpRedirect) {
             allowHttpsDowngrade = true // Mengizinkan redirect lintas protokol (HTTPS -> HTTP maupun HTTP -> HTTPS)
         }
+    }
+
+    suspend fun getTest(): MediaResult? {
+        val key = localData.keys.randomOrNull()
+        if (key == null) {
+            return null
+        }
+        return resolve(key)
     }
 
     suspend fun resolveFinalUrl(url: String): String {

@@ -111,7 +111,7 @@ class MainViewModel(
         )
         viewModelScope.launch {
             delay(200)
-        val value = url.trim()
+        val value = url.trim() // : String
 
         if (value.isBlank()) {
             notify(UiEvent(message = "Tempel link dulu ya.", type = ToastType.ERROR))
@@ -119,7 +119,12 @@ class MainViewModel(
             return@launch
         }
 
-        if (!Format.isWebUrl(value)) {
+        val test = when {
+            value.lowercase() == "tiktok" -> "tiktok"
+            else -> null
+        } // : String?
+
+        if (!Format.isWebUrl(value) && test == null) {
             notify(UiEvent(message = "Link tidak valid. Periksa kembali.", type = ToastType.ERROR))
             uiState = HomeUiState.Idle
             return@launch
@@ -130,13 +135,19 @@ class MainViewModel(
         )
 
         delay(200)
-        val provider = Providers.detect(value)
+        val provider = if (test != null) { Providers.get(test) } else { Providers.detect(value) }
         if (provider == null) {
-            notify(UiEvent(message = "Platform belum didukung. Saat ini baru TikTok yang aktif.", type = ToastType.ERROR))
-            uiState = HomeUiState.Idle
-            return@launch
+            if (test  != null) {
+                notify(UiEvent(message = "Link tidak valid. Periksa kembali.", type = ToastType.ERROR))
+                uiState = HomeUiState.Idle
+                return@launch
+            } else {
+                notify(UiEvent(message = "Platform belum didukung. Saat ini.", type = ToastType.ERROR))
+                uiState = HomeUiState.Idle
+                return@launch
+            }
         }
-        if (!provider.enabled) {
+        if (!provider.enabled && test == null) {
             notify(UiEvent(message ="${provider.name} segera hadir.",type = ToastType.INFO))
             uiState = HomeUiState.Idle
             return@launch
@@ -146,7 +157,23 @@ class MainViewModel(
             provider = provider
         )
         launch {
-            runCatching { TiktokRepository.resolve(value) }
+            runCatching {
+                when (provider.id) {
+                    "tiktok" -> {
+                        if (test != null) {
+                            val hasil = TiktokRepository.getTest()
+                            if (hasil != null) {
+                                hasil
+                            } else {
+                                throw Exception()
+                            }
+                        } else {
+                            TiktokRepository.resolve(value)
+                        }
+                    }
+                    else -> throw Exception("Platform belum didukung. Saat ini.")
+                }
+            }
                 .onSuccess { result ->
                     uiState = HomeUiState.Success(result)
                     historyStore.add(result)

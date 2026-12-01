@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -53,12 +55,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.SolidColor
@@ -88,14 +92,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.ehan.downloaders.R
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.ui.screens.AboutScreen
 import com.ehan.downloaders.ui.screens.HistoriScreen
 import com.ehan.downloaders.ui.screens.HomeScreen
 import com.ehan.downloaders.ui.screens.MultiDownloaderContent
 import com.ehan.downloaders.data.DownloadData
+import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.data.UraiDataModel
 import com.ehan.downloaders.model.DownloadOption
+import com.ehan.downloaders.model.ProviderInfo
 import com.ehan.downloaders.model.ToastType
 import com.ehan.downloaders.model.UiEvent
 import com.ehan.downloaders.model.DurationToast
@@ -128,6 +135,7 @@ fun App(
     val scrollState: ScrollState = rememberScrollState()
     val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
     var toastType: ToastType by remember { mutableStateOf(ToastType.INFO) }
+    var showProviders by rememberSaveable { mutableStateOf(false) }
 
     var inputText by rememberSaveable {
         mutableStateOf("")
@@ -166,7 +174,7 @@ fun App(
                     )
                 }
             }
-            delay(125)
+            delay(125L)
         }
     }
     LaunchedEffect(initialUrl) {
@@ -253,9 +261,7 @@ fun App(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically
-                    ){
-                        
-                    
+                    ) {
                         Text(
                             text = "Lashint Downnloader",
                             color = MaterialTheme.colorScheme.onSurface,
@@ -269,9 +275,7 @@ fun App(
                             disabledContainerColor = Color.Transparent,
                             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         ),
-                            onClick = {
-                            
-                            }
+                            onClick = { showProviders = true }
                         ) {
                             Icon(
                                 imageVector = Icons.Info,
@@ -377,6 +381,123 @@ fun App(
             }
         }
     }
+
+    if (showProviders) {
+        ModalBottomSheet(onDismissRequest = { showProviders = false }) {
+            ProvidersSheet()
+        }
+    }
+}
+
+@Composable
+private fun ProvidersSheet() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "Sumber yang didukung",
+            color = colors.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = "Tempel tautan dari layanan ini di kolom atas.",
+            color = colors.onSurfaceVariant,
+            fontSize = 12.5.sp,
+        )
+        Providers.list.chunked(2).forEach { chunk ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                chunk.forEach { provider ->
+                    ProviderTile(
+                        provider = provider,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (chunk.size < 2) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderTile(provider: ProviderInfo, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp))
+            .background(colors.surface)
+            .alpha(if (provider.enabled) 1f else 0.5f)
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                val icon = providerIcon(provider.id) // : Int?
+                if (icon != null) {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    Text(
+                        text = providerInitial(provider.id),
+                        color = colors.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = provider.name,
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Text(
+                    text = if (provider.enabled) "Tersedia" else "Segera",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+    }
+}
+
+private fun providerIcon(id: String): Int? = when
+     (id) {
+         "tiktok" -> R.drawable.ic_provider_tiktok
+         "instagram" -> R.drawable.ic_provider_instagram
+         "youtube" -> R.drawable.ic_provider_youtube
+         "facebook" -> R.drawable.ic_provider_facebook
+         "x" -> R.drawable.ic_provider_x
+         "spotify" -> R.drawable.ic_provider_spotify
+         else -> null // R.drawable.ic_provider_default
+     }
+
+private fun providerInitial(id: String): String = when (id) {
+    "tiktok" -> "TT"
+    "instagram" -> "IG"
+    "youtube" -> "YT"
+    "facebook" -> "FB"
+    "x" -> "X"
+    "spotify" -> "SP"
+    else -> id.take(2).uppercase()
 }
 
 @Composable

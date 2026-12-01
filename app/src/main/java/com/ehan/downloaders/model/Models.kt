@@ -5,7 +5,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.serialization.Serializable
 
-/** Platform yang tampil sebagai chip di bagian hero. */
 data class ProviderInfo(
     val id: String,
     val name: String,
@@ -77,7 +76,7 @@ enum class ToastType { INFO, SUCCESS, ERROR }
 data class UiEvent(
     val message: String,
     val type: ToastType = ToastType.INFO,
-    val duration: DurationToast = DurationToast.Snackbar(),
+    val duration: DurationToast = DurationToast.Millis(3000L),
     val withDismissAction: Boolean = false,
 )
 

@@ -491,8 +491,8 @@ private fun ResultDetails(
             scope.launch {
                 val clipData = ClipData.newPlainText("label", caption)
                 clipboard.setClipEntry(ClipEntry(clipData))
-                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000)))
-                delay(2000)
+                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000L),))
+                delay(1500L)
                 disabled1 = false
             }
         },
@@ -535,8 +535,8 @@ private fun ResultDetails(
     }
     AuthorRow(
         author = result.author,
-        notify = { (message, type) ->
-            notify(UiEvent(message = message, type = type))
+        notify = { uiEvent ->
+            notify(uiEvent)
         },
         scope = scope
     )
@@ -672,8 +672,8 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
                             scope.launch {
                                 val clipData = ClipData.newPlainText("label", author.name)
                                 clipboard.setClipEntry(ClipEntry(clipData))
-                                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000)))
-                                delay(2000)
+                                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000L),))
+                                delay(1500L)
                                 disabled1 = false
                             }
                         },
@@ -698,8 +698,8 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
                                 scope.launch {
                                     val clipData = ClipData.newPlainText("label", author.username)
                                     clipboard.setClipEntry(ClipEntry(clipData))
-                                    notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000)))
-                                    delay(2000)
+                                    notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000L),))
+                                    delay(1500L)
                                     disabled2 = false
                                 }
                             },
@@ -876,7 +876,9 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
 
 @Composable
 private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = rememberCoroutineScope()) {
+    val urlText = viewModel.url // : String
     var disabled1 by remember { mutableStateOf(false) } // : Boolean
+    val delayDef = 1000L // : Int
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -889,7 +891,7 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
         ) {
             // Kolom Input Link
             LinkInputField(
-                urlText = viewModel.url,
+                urlText = urlText,
                 onUrlChange = viewModel::onUrlChange,
                 notify = viewModel::notify
             )
@@ -898,8 +900,10 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
                 onClick = {
                     disabled1 = true
                     scope.launch {
-                        viewModel.submit()
-                        delay(2000)
+                        if (urlText.isNotBlank()) {
+                            viewModel.submit()
+                        }
+                        delay(delayDef)
                         disabled1 = false
                     }
                 },
@@ -1178,10 +1182,11 @@ fun LinkInputField(
                                 notify(UiEvent(
                                     message = "Clipboard kosong. Tempel manual dengan tombol paste di keyboard ya.",
                                     type = ToastType.ERROR,
+                                    duration = DurationToast.Millis(2000L),
                                 ))
                             }
                             scope.launch {
-                                delay(2000)
+                                delay(1500L)
                                 disabled1 = false
                             }
                         }
