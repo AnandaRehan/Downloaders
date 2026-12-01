@@ -97,6 +97,7 @@ import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.ui.screens.AboutScreen
 import com.ehan.downloaders.ui.screens.HistoriScreen
 import com.ehan.downloaders.ui.screens.HomeScreen
+import com.ehan.downloaders.ui.screens.SettingsScreen
 import com.ehan.downloaders.ui.screens.MultiDownloaderContent
 import com.ehan.downloaders.data.DownloadData
 import com.ehan.downloaders.data.Providers
