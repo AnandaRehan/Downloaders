@@ -1,6 +1,7 @@
 package com.ehan.downloaders.data
 
 import com.ehan.downloaders.AppConfig
+import com.ehan.downloaders.BuildConfig
 import com.ehan.downloaders.model.Author
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.DownloadType
@@ -231,12 +232,23 @@ object TiktokRepository {
     } catch (e: IllegalStateException) {
         throw e
     } catch (e: Exception) {
+        val isDebug = BuildConfig.BUILD_TYPE.contains("debug", ignoreCase = true) || BuildConfig.DEBUG
         if (e is TimeoutCancellationException ||
             e::class.simpleName?.contains("timeout", ignoreCase = true) == true
         ) {
             throw IllegalStateException("Permintaan terlalu lama dan dihentikan. Coba lagi.")
         }
-        throw IllegalStateException(e.message ?: "Gagal terhubung ke server. Periksa koneksi internet.")
+        if (isDebug) {
+            throw IllegalStateException(e.message ?: "Gagal terhubung ke server. Periksa koneksi internet.")
+        } else {
+            val msg = e.message
+            val ignore = listOf("api", "tikwm")
+            if (msg == null || ignore.any { msg.contains(it, ignoreCase = true) }) {
+                throw IllegalStateException("Gagal terhubung ke server. Periksa koneksi internet.")
+            } else {
+                throw IllegalStateException(e.message)
+            }
+        }
     }
 
     private fun buildDownloads(data: TiktokData, username: String, id: String): List<DownloadOption> =

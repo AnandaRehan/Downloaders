@@ -85,12 +85,13 @@ class ClipboardCaptureActivity : Activity() {
     private fun finishWithoutAnimation() {
         if (Build.VERSION.SDK_INT >= 34) {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
-            finish()
         } else {
-            finish()
             @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)
         }
+        // Hapus task sementara ini sekaligus, supaya tidak ada task kosong yang
+        // tertinggal dan tidak memicu aplikasi utama ikut tampil.
+        finishAndRemoveTask()
     }
 
     override fun onDestroy() {
@@ -102,6 +103,9 @@ class ClipboardCaptureActivity : Activity() {
         fun capture(context: Context) {
             val intent = Intent(context, ClipboardCaptureActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Pastikan selalu membuat task terpisah, bukan memunculkan task
+                // aplikasi utama (MainActivity) ke depan saat bubble ditekan.
+                addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
                 addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)

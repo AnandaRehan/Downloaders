@@ -352,6 +352,12 @@ fun App(
                         )
                     )
                 }
+                (currentDestination?.hierarchy?.any { it.route == Destinations.HISTORI } == true) || (currentRoute == Destinations.HISTORI) -> {
+                    
+                }
+                (currentDestination?.hierarchy?.any { it.route == Destinations.SETTINGS } == true) || (currentRoute == Destinations.SETTINGS) -> {
+                    
+                }
             }
 
 /**

@@ -33,6 +33,7 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
             android:noHistory="true"
+            android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Layanan bubble melayang (foreground service) -->
