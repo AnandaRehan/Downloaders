@@ -9,6 +9,16 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -62,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 // import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,6 +92,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.CoroutineScope
@@ -88,7 +100,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ehan.downloaders.ui.theme.DownloadersTheme
 import com.ehan.downloaders.ui.MainViewModel
+import com.ehan.downloaders.ui.components.GhostButton
 import com.ehan.downloaders.ui.icons.Icons
+import com.ehan.downloaders.ui.util.copyToClipboard
+import com.ehan.downloaders.ui.util.runWithCooldown
 import com.ehan.downloaders.data.DownloadData
 import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.model.Author
@@ -220,7 +235,7 @@ fun HomeScreen(
 
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
             ),
         ) {
             Column(
@@ -230,12 +245,12 @@ fun HomeScreen(
                 Text(
                     text = "Nilai counter",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     text = counter.toString(),
                     style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
@@ -255,7 +270,38 @@ fun MultiDownloaderContent(
     openSource: (String) -> Unit
 ) {
     val wide = false
+    val state = viewModel.uiState
+    val stateIdleOrLoading = state == HomeUiState.Idle || state is HomeUiState.Loading
+    val durasi = 400
+    val spec = tween<Float>(durasi)
+    /**
+    tween(
+    durationMillis = 400,
+    delayMillis = 100,          // tunda sebelum mulai
+    easing = FastOutSlowInEasing // kurva percepatan
+)
+    */
 
+    val progress by animateFloatAsState(
+        targetValue = if (!stateIdleOrLoading) 1f else 0f,
+        animationSpec = tween(durasi),
+        label = "progress"
+    )
+
+    val bias = -progress                       // 0 → -1
+    val iconSize = lerp(96.dp, 48.dp, progress) // 96 → 48
+/**
+    val bias by animateFloatAsState(
+        targetValue = if (!stateIdleOrLoading) -1f else 0f,
+        animationSpec = spec,
+        label = "iconBias"
+    )
+    val iconSize by animateDpAsState(
+        targetValue = if (!stateIdleOrLoading) 48.dp else 96.dp,
+        animationSpec = tween(durasi),
+        label = "iconSize"
+    )
+*/
     Column(
         modifier = Modifier
           .fillMaxSize()
@@ -264,6 +310,47 @@ fun MultiDownloaderContent(
        verticalArrangement = Arrangement.spacedBy(21.dp),
        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Icon(
+            imageVector = Icons.Download,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .size(iconSize)
+                .align(BiasAlignment.Horizontal(bias)),
+        )
+
+        AnimatedVisibility(
+            visible = stateIdleOrLoading,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            enter = fadeIn(animationSpec = tween(durasi)) +
+                expandVertically(animationSpec = tween(durasi)),
+            exit = fadeOut(animationSpec = tween(durasi)) +
+                shrinkVertically(animationSpec = tween(durasi)),
+        ) {
+            Text(
+                text = "Downloader",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 48.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+        }
+/**
+        AnimatedVisibility(
+            visible = stateIdleOrLoading,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Text(
+                text = "Downloader",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 48.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+        }*/
+
         // 1. PEMBUNGKUS INPUT & TOMBOL DOWNLOAD (Seperti di gambar)
         SearchCard(viewModel = viewModel)
 
@@ -276,7 +363,7 @@ fun MultiDownloaderContent(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            when (val state = viewModel.uiState) {
+            when (state) {
                 HomeUiState.Idle -> EmptyState(compact = true)
 
                 is HomeUiState.Loading -> StateCard(
@@ -300,57 +387,29 @@ fun MultiDownloaderContent(
                     onOpenSource = openSource,
                 )
 
-                else -> EmptyState(compact = false)
+              //  else -> EmptyState(compact = false)
             }
         } 
     }
 }
 
-private data class Step(val number: String, val title: String, val body: String)
+private val ONBOARDING_STEPS = listOf(
+    Triple("01", "Tempel link", "Salin link video dari aplikasi atau browser, lalu tempel di kolom atas."),
+    Triple("02", "Pilih kualitas", "Tersedia HD tanpa watermark, SD, versi watermark, dan audio MP3."),
+    Triple("03", "Unduh & simpan", "Klik tombol unduhan. Berkas akan masuk ke folder Downloads."),
+)
 
 @Composable
 private fun EmptyState(compact: Boolean) {
-    val steps = listOf(
-        Step("01", "Tempel link", "Salin link video dari aplikasi atau browser, lalu tempel di kolom atas."),
-        Step("02", "Pilih kualitas", "Tersedia HD tanpa watermark, SD, versi watermark, dan audio MP3."),
-        Step("03", "Unduh & simpan", "Klik tombol unduhan. Berkas akan masuk ke folder Downloads."),
-    )
-
     if (compact) {
         Column(verticalArrangement = Arrangement.spacedBy(13.dp), modifier = Modifier.padding(top = 30.dp)) {
-            steps.forEach { StepCardr(it) }
+            ONBOARDING_STEPS.forEach { (number, title, body) -> StepCard(number, title, body) }
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(13.dp), modifier = Modifier.padding(top = 40.dp)) {
-            steps.forEach { step ->
-                Box(Modifier.weight(1f)) { StepCardr(step) }
+            ONBOARDING_STEPS.forEach { (number, title, body) ->
+                Box(Modifier.weight(1f)) { StepCard(number, title, body) }
             }
-        }
-    }
-}
-
-@Composable
-private fun StepCardr(step: Step) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(20.dp),
-    ) {
-        Column {
-            Text(
-                text = step.number,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(text = step.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(text = step.body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 20.sp)
         }
     }
 }
@@ -407,20 +466,7 @@ private fun StateCard(
     }
 }
 
-@Composable
-private fun GhostButton(text: String, onClick: () -> Unit) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 11.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 7.dp),
-    )
-}
+
 
 @Composable
 private fun ResultCard(
@@ -487,14 +533,7 @@ private fun ResultDetails(
     IconButton(
         modifier = Modifier.hideIf(!full),
         onClick = {
-            disabled1 = true
-            scope.launch {
-                val clipData = ClipData.newPlainText("label", caption)
-                clipboard.setClipEntry(ClipEntry(clipData))
-                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000L),))
-                delay(1500L)
-                disabled1 = false
-            }
+            copyToClipboard(scope, clipboard, caption, notify, onBusyChange = { disabled1 = it })
         },
         enabled = !disabled1 && full,
     ) {
@@ -504,34 +543,16 @@ private fun ResultDetails(
         )
     }
 
-    Box(
-        modifier = Modifier
-          .clickable(
-              onClick = {
-                  full = !full
-              }
-          )
-    ) {
-        if (full) {
-            Text(
-                text = caption,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = if (wide) 21.sp else 18.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = if (wide) 30.sp else 26.sp,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            Text(
-                text = caption,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = if (wide) 21.sp else 18.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = if (wide) 30.sp else 26.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    Box(modifier = Modifier.clickable { full = !full }) {
+        Text(
+            text = caption,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = if (wide) 21.sp else 18.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = if (wide) 30.sp else 26.sp,
+            maxLines = if (full) Int.MAX_VALUE else 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     AuthorRow(
         author = result.author,
@@ -549,17 +570,11 @@ private fun ResultDetails(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             textDecoration = TextDecoration.Underline,
-            modifier = Modifier
-                .clickable(
-                    enabled = !disabled2,
-                ){
-                    disabled2 = true
+            modifier = Modifier.clickable(enabled = !disabled2) {
+                runWithCooldown(scope, { disabled2 = it }, cooldownMs = 2000L) {
                     onOpenSource(result.sourceUrl)
-                    scope.launch {
-                        delay(2000)
-                        disabled2 = false
-                    }
-                },
+                }
+            },
         )
     }
 }
@@ -665,20 +680,9 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
         Spacer(Modifier.width(10.dp))
         Column {
             Box(
-                modifier = Modifier
-                    .clickable(
-                        onClick = {
-                            disabled1 = true
-                            scope.launch {
-                                val clipData = ClipData.newPlainText("label", author.name)
-                                clipboard.setClipEntry(ClipEntry(clipData))
-                                notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000L),))
-                                delay(1500L)
-                                disabled1 = false
-                            }
-                        },
-                        enabled = !disabled1,
-                    )
+                modifier = Modifier.clickable(enabled = !disabled1) {
+                    copyToClipboard(scope, clipboard, author.name, notify, onBusyChange = { disabled1 = it })
+                }
             ) {
                 Text(
                     text = author.name,
@@ -691,20 +695,9 @@ private fun AuthorRow(author: Author, notify: (UiEvent) -> Unit, scope: Coroutin
             }
             if (author.username.isNotBlank()) {
                 Box(
-                    modifier = Modifier
-                        .clickable(
-                            onClick = {
-                                disabled2 = true
-                                scope.launch {
-                                    val clipData = ClipData.newPlainText("label", author.username)
-                                    clipboard.setClipEntry(ClipEntry(clipData))
-                                    notify(UiEvent(message = "Copied", type = ToastType.SUCCESS, duration = DurationToast.Millis(2000L),))
-                                    delay(1500L)
-                                    disabled2 = false
-                                }
-                            },
-                            enabled = !disabled2,
-                        )
+                    modifier = Modifier.clickable(enabled = !disabled2) {
+                        copyToClipboard(scope, clipboard, author.username, notify, onBusyChange = { disabled2 = it })
+                    }
                 ) {
                     Text(
                         text = author.username,
@@ -805,17 +798,9 @@ private fun DownloadButton(option: DownloadOption, modifier: Modifier, onClick: 
             .clip(shape)
             .border(1.dp, if (option.accent) colors.primary.copy(alpha = 0.35f) else colors.outlineVariant, shape)
             .then(backgroundModifier)
-            .clickable(
-                onClick = {
-                disabled1 = true
-                onClick()
-                scope.launch {
-                    delay(2000)
-                    disabled1 = false
-                }
-            },
-                      enabled = !disabled1,
-                      )
+            .clickable(enabled = !disabled1) {
+                runWithCooldown(scope, { disabled1 = it }, cooldownMs = 2000L) { onClick() }
+            }
             .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -898,13 +883,8 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
 
             Button(
                 onClick = {
-                    disabled1 = true
-                    scope.launch {
-                        if (urlText.isNotBlank()) {
-                            viewModel.submit()
-                        }
-                        delay(delayDef)
-                        disabled1 = false
+                    runWithCooldown(scope, { disabled1 = it }, cooldownMs = delayDef) {
+                        if (urlText.isNotBlank()) viewModel.submit()
                     }
                 },
                 enabled = !disabled1,
@@ -928,172 +908,21 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
     }
 }
 
-/**
 @Composable
-fun MultiDownloaderConten(
-    tikwmService: TikwmService = TikwmService(),
-    scrollState: ScrollState = rememberScrollState(),
-    dataDownload: DownloadData?,
-    isRequest: Boolean,
-    urlText: String,
-    counter: Int,
-    enabledSend: Boolean,
-    onTextChange: (String) -> Unit,
-    onReset: () -> Unit,
-    onSend: () -> Unit,
-    onClear: () -> Unit,
-    onCommand: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // State untuk mengatur apakah kartu panduan 01-03 ditampilkan atau hilang
-    Column(
-        modifier = Modifier
-          .fillMaxSize()
-          .background(MaterialTheme.colorScheme.background)
-          .padding(16.dp),
-       verticalArrangement = Arrangement.spacedBy(21.dp),
-       horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // 1. PEMBUNGKUS INPUT & TOMBOL DOWNLOAD (Seperti di gambar)
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF161926), // Warna isi pembungkus
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)), // Border tipis
-            shadowElevation = 8.dp, // Efek mengambang
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Kolom Input Link
-                LinkInputField(
-                    urlText = urlText,
-                    onUrlChange = onTextChange,
-                    notify = { message, type ->
-                        
-                    }
-                )
-
-                // Tombol Download dengan Gradasi Cyan ke Ungu
-                Button(
-                    onClick = onSend,
-                    enabled = enabledSend,
-                    contentPadding = PaddingValues(),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .height(48.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                          .fillMaxSize()
-                          .background(
-                              Brush.horizontalGradient(
-                                  colors = listOf(Color(0xFF6EE7B7), Color(0xFFA78BFA))
-                              )
-                            ),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) {
-                        Text(
-                            text = "Analisa",
-                            color = Color.Black,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(scrollState)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-
-        // 2. PEMBUNGKUS KARTU LANGKAH 01, 02, 03 (Bisa dihilangkan & dimunculkan)
-            if (isRequest) {
-                Text(
-                    text = "LOADING",
-                    style = MaterialTheme.typography.titleLarge
-                )
-            } else if (dataDownload != null) {
-                ContentInScroll {
-                    Text(
-                        text = dataDownload.dataUrai.desc,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-            } else {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    StepCard(
-                        number = "01",
-                        title = "Tempel link",
-                        description = "Salin link video dari aplikasi atau browser, lalu tempel di kolom atas."
-                    )
-                    StepCard(
-                        number = "02",
-                        title = "Pilih kualitas",
-                        description = "Tersedia HD tanpa watermark, SD, versi watermark, dan audio MP3."
-                    )
-                    StepCard(
-                        number = "03",
-                        title = "Unduh & simpan",
-                        description = "Klik tombol unduhan. Kalau terbuka tab baru, simpan lewat menu browser."
-                   )
-                }
-            }
-        }
-    }
-}
-*/
-@Composable
-fun ContentInScroll(
-    content: @Composable () -> Unit
-) {
+private fun StepCard(number: String, title: String, description: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(16.dp)
+        modifier = modifier.fillMaxWidth(),
     ) {
-        content()
-    }
-}
-
-// Komponen Pembungkus Reusable untuk Kartu 01, 02, 03
-@Composable
-fun StepCard(number: String, title: String, description: String) {
-    ContentInScroll {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = number,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = description,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp
-            )
+            Text(text = number, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(text = title, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(text = description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
     }
 }
@@ -1163,31 +992,29 @@ fun LinkInputField(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(
-                            enabled = !disabled1,
-                        ) {
-                            disabled1 = true
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val text = try {
-                                clipboard.primaryClip?.let { clip ->
-                                    if (clip.itemCount > 0) clip.getItemAt(0).text?.toString()?.trim() else null
+                        .clickable(enabled = !disabled1) {
+                            runWithCooldown(scope, { disabled1 = it }) {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val text = runCatching {
+                                    clipboard.primaryClip
+                                        ?.takeIf { it.itemCount > 0 }
+                                        ?.getItemAt(0)
+                                        ?.text
+                                        ?.toString()
+                                        ?.trim()
+                                }.getOrNull()
+                                if (!text.isNullOrBlank()) {
+                                    onUrlChange(text)
+                                    notify(UiEvent(message = "Link ditempel dari clipboard.", type = ToastType.SUCCESS))
+                                } else {
+                                    notify(
+                                        UiEvent(
+                                            message = "Clipboard kosong. Tempel manual dengan tombol paste di keyboard ya.",
+                                            type = ToastType.ERROR,
+                                            duration = DurationToast.Millis(2000L),
+                                        )
+                                    )
                                 }
-                            } catch (e: Exception) {
-                                null
-                            }
-                            if (!text.isNullOrBlank()) {
-                                onUrlChange(text)
-                                notify(UiEvent(message="Link ditempel dari clipboard.", type=ToastType.SUCCESS))
-                            } else {
-                                notify(UiEvent(
-                                    message = "Clipboard kosong. Tempel manual dengan tombol paste di keyboard ya.",
-                                    type = ToastType.ERROR,
-                                    duration = DurationToast.Millis(2000L),
-                                ))
-                            }
-                            scope.launch {
-                                delay(1500L)
-                                disabled1 = false
                             }
                         }
                 ) {

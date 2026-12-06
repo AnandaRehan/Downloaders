@@ -21,6 +21,7 @@ import com.ehan.downloaders.data.TiktokRepository
 // import com.ehan.downloaders.ui.Destinations
 import com.ehan.downloaders.ui.theme.ThemeMode
 import com.ehan.downloaders.model.DownloadOption
+import com.ehan.downloaders.model.DownloadType
 import com.ehan.downloaders.model.HomeUiState
 import com.ehan.downloaders.model.ToastType
 import com.ehan.downloaders.model.DurationToast
@@ -111,13 +112,13 @@ class MainViewModel(
         )
         viewModelScope.launch {
             delay(200)
-        val value = url.trim() // : String
+            val value = url.trim() // : String
 
-        if (value.isBlank()) {
-            notify(UiEvent(message = "Tempel link dulu ya.", type = ToastType.ERROR))
-            uiState = HomeUiState.Idle
-            return@launch
-        }
+            if (value.isBlank()) {
+                notify(UiEvent(message = "Tempel link dulu ya.", type = ToastType.ERROR))
+                uiState = HomeUiState.Idle
+                return@launch
+            }
 
         val test = when {
             value.lowercase() == "tiktok" -> "tiktok"
@@ -231,8 +232,14 @@ class MainViewModel(
         try {
             val request = DownloadManager.Request(Uri.parse(mediaUrl))
                 .setTitle(listOfNotNull(option.label, title.ifBlank { null }).joinToString(" · "))
-                .setDescription(option.sublabel.ifBlank { "Multi Downloader" })
-                .setMimeType(if (option.type.name == "AUDIO") "audio/mpeg" else "video/mp4")
+                .setDescription(option.sublabel.ifBlank { "Downloaders" })
+                .setMimeType(
+                    when (option.type) {
+                        DownloadType.AUDIO -> "audio/mpeg"
+                        DownloadType.IMAGE -> "image/jpeg"
+                        DownloadType.VIDEO -> "video/mp4"
+                    }
+                )
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(true)
@@ -299,6 +306,20 @@ class MainViewModel(
         viewModelScope.launch {
             repository.resetCounter()
         }
+    }
+
+    fun setFloatingRunning(value: Boolean) {
+        viewModelScope.launch {
+            repository.setFloatingRunning(value)
+        }
+    }
+
+    fun floatingRunningOff() {
+        setFloatingRunning(false)
+    }
+
+    fun floatingRunningOn() {
+        setFloatingRunning(true)
     }
 
     fun resetToDefaults() {

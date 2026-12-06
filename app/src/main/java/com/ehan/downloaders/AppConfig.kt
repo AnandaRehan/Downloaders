@@ -22,5 +22,5 @@ object AppConfig {
         .orEmpty()
 
     const val TIKTOK_ENDPOINT = "https://api.tikwmapi.com/"
-    const val REQUEST_TIMEOUT_MS = 60_000L
+    const val REQUEST_TIMEOUT_MS = 30_000L
 }

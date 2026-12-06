@@ -3,6 +3,8 @@ package com.ehan.downloaders.ui
 import android.content.Context
 import android.Manifest
 import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -30,6 +32,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FloatingActionButton
@@ -39,6 +44,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -99,6 +105,7 @@ import com.ehan.downloaders.ui.screens.HistoriScreen
 import com.ehan.downloaders.ui.screens.HomeScreen
 import com.ehan.downloaders.ui.screens.SettingsScreen
 import com.ehan.downloaders.ui.screens.MultiDownloaderContent
+import com.ehan.downloaders.ui.theme.AppPalette
 import com.ehan.downloaders.data.DownloadData
 import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.data.UraiDataModel
@@ -107,11 +114,12 @@ import com.ehan.downloaders.model.ProviderInfo
 import com.ehan.downloaders.model.ToastType
 import com.ehan.downloaders.model.UiEvent
 import com.ehan.downloaders.model.DurationToast
+import com.ehan.downloaders.service.FloatingDownloaderService
 import com.ehan.downloaders.DownloadViewModel
 
 object Destinations {
     const val HOME = "home"
-    const val ABOUT = "about"
+    const val SETTINGS = "settings"
     const val HISTORI = "histori"
 }
 
@@ -130,20 +138,21 @@ fun App(
     initialUrl: String = "",
     navController: NavHostController = rememberNavController()
 ) {
-    val context: Context = LocalContext.current
+    val context = LocalContext.current // : android.content.Context
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope() // : kotlinx.coroutines.CoroutineScope
-    val scrollState: ScrollState = rememberScrollState()
-    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+
+    val scrollState = rememberScrollState() // : androidx.compose.foundation.ScrollState
+    val snackbarHostState = remember { SnackbarHostState() } // : androidx.compose.material3.SnackbarHostState
     var toastType: ToastType by remember { mutableStateOf(ToastType.INFO) }
-    var showProviders by rememberSaveable { mutableStateOf(false) }
+    var showProviders by rememberSaveable { mutableStateOf(false) } // : Boolean
 
     var inputText by rememberSaveable {
         mutableStateOf("")
-    }
+    } // : String
     var enabledSend by rememberSaveable {
         mutableStateOf(inputText.isNotBlank())
-    }
+    } // : Boolean
 
     LaunchedEffect(Unit) {
         viewmodel.events.collect { event ->
@@ -190,6 +199,56 @@ fun App(
         lifecycleOwner = lifecycleOwner
     )
 
+    val isFloatingRunning by FloatingDownloaderService.isServiceRunning.collectAsStateWithLifecycle(
+        lifecycleOwner = lifecycleOwner
+    )
+    var showOverlayPermissionDialog by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        FloatingDownloaderService.start(context)
+    }
+
+    // Minta izin notifikasi hanya jika belum diberikan, lalu jalankan layanan pop-up.
+    val startFloatingService: () -> Unit = {
+        val needsNotificationPermission =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+
+        if (needsNotificationPermission) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            FloatingDownloaderService.start(context)
+        }
+    }
+
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (FloatingDownloaderService.canDrawOverlays(context)) {
+            Toast.makeText(context, "Izin hamparan aktif! Memulai pop-up...", Toast.LENGTH_SHORT).show()
+            startFloatingService()
+        } else {
+            Toast.makeText(context, "Izin hamparan layar belum diberikan", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val onToggleFloating: (Boolean) -> Unit = { shouldEnable ->
+        if (shouldEnable) {
+            if (!FloatingDownloaderService.canDrawOverlays(context)) {
+                showOverlayPermissionDialog = true
+            } else {
+                startFloatingService()
+            }
+        } else {
+            FloatingDownloaderService.stop(context)
+        }
+    }
+
     val dataDownloader by downloadViewModel.dataDownloader.collectAsState()
     val dataDownload by downloadViewModel.currentDownload.collectAsState()
     val isRequest  by downloadViewModel.isRequest.collectAsState()
@@ -198,20 +257,20 @@ fun App(
         BottomNavItem(
             label = "Beranda",
             route = Destinations.HOME,
-            selectedIcon = Icons.Home,
-            unselectedIcon = Icons.Home
+            selectedIcon = Icons.HomeFill,
+            unselectedIcon = Icons.Home,
         ),
         BottomNavItem(
             label = "Histori",
             route = Destinations.HISTORI,
             selectedIcon = Icons.History,
-            unselectedIcon = Icons.History
+            unselectedIcon = Icons.History,
         ),
         BottomNavItem(
-            label = "Tentang",
-            route = Destinations.ABOUT,
-            selectedIcon = Icons.Info,
-            unselectedIcon = Icons.Info
+            label = "Pengaturan",
+            route = Destinations.SETTINGS,
+            selectedIcon = Icons.SettingsFill,
+            unselectedIcon = Icons.Settings,
         ),
     )
 
@@ -220,6 +279,8 @@ fun App(
     val currentRoute = currentDestination?.route
     val currentTitle = navItems.firstOrNull { it.route == currentRoute }?.label
         ?: "Compose Starter"
+
+    val palette = AppPalette.current()
 
     LaunchedEffect(key1 = true) {
         viewmodel.navigationEvent.collectLatest { route ->
@@ -256,6 +317,44 @@ fun App(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            when {
+                (currentDestination?.hierarchy?.any { it.route == Destinations.HOME } == true) || (currentRoute == Destinations.HOME) -> {
+                    TopAppBar(
+                        title = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    modifier = Modifier.testTag("info_button"),
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        disabledContainerColor = Color.Transparent,
+                                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    ),
+                                    onClick = {
+                                        showProviders = true
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Info,
+                                        contentDescription = "Info"
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    )
+                }
+            }
+
+/**
             CenterAlignedTopAppBar(
                 title = {
                     Row(
@@ -287,23 +386,10 @@ fun App(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
                 )
-            )
-            /**
-            TopAppBar(title = { Text(currentTitle) }) {
-                Box(
-                
-                modifier = Modifier.fillMaxWidth()
-                        .height(100.dp)
-                        .padding(16.dp),
-    contentAlignment = Alignment.Center 
-            ) {
-            Text(
-                text = "Lashint Downloader",
-                style = MaterialTheme.typography.bodyLarge
-            )
-            }*/
+            )*/
         },
         bottomBar = {
             NavigationBar(
@@ -377,8 +463,15 @@ fun App(
                     //navController = navController
                 )
             }
-            composable(Destinations.ABOUT) {
-                AboutScreen()
+            composable(Destinations.SETTINGS) {
+                SettingsScreen(
+                    isFloatingRunning =// userPreferences.
+                    isFloatingRunning,
+                    onToggleFloating = onToggleFloating
+                       /** { value ->
+                        viewmodel.setFloatingRunning(value)
+                    }*/,
+                )
             }
         }
     }
@@ -387,6 +480,53 @@ fun App(
         ModalBottomSheet(onDismissRequest = { showProviders = false }) {
             ProvidersSheet()
         }
+    }
+
+    if (showOverlayPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = { showOverlayPermissionDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.LayersFill,
+                    contentDescription = null,
+                    tint = palette.iconActive,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Izin Hamparan Layar Diperlukan",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Agar pop-up bubble downloader dapat melayang di atas aplikasi lain (seperti TikTok atau YouTube) dan otomatis mengunduh link dari papan klip tanpa membuka aplikasi, aktifkan izin 'Tampilkan di atas aplikasi lain' di pengaturan ponsel.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showOverlayPermissionDialog = false
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                        overlayPermissionLauncher.launch(intent)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.iconActive)
+                ) {
+                    Text("Buka Pengaturan")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showOverlayPermissionDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 }
 
@@ -444,7 +584,7 @@ private fun ProviderTile(provider: ProviderInfo, modifier: Modifier = Modifier) 
                     .background(colors.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                val icon = providerIcon(provider.id) // : Int?
+                val icon = Providers.iconRes(provider.id)
                 if (icon != null) {
                     Icon(
                         painter = painterResource(icon),
@@ -454,7 +594,7 @@ private fun ProviderTile(provider: ProviderInfo, modifier: Modifier = Modifier) 
                     )
                 } else {
                     Text(
-                        text = providerInitial(provider.id),
+                        text = Providers.initial(provider.id),
                         color = colors.primary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -480,26 +620,7 @@ private fun ProviderTile(provider: ProviderInfo, modifier: Modifier = Modifier) 
     }
 }
 
-private fun providerIcon(id: String): Int? = when
-     (id) {
-         "tiktok" -> R.drawable.ic_provider_tiktok
-         "instagram" -> R.drawable.ic_provider_instagram
-         "youtube" -> R.drawable.ic_provider_youtube
-         "facebook" -> R.drawable.ic_provider_facebook
-         "x" -> R.drawable.ic_provider_x
-         "spotify" -> R.drawable.ic_provider_spotify
-         else -> null // R.drawable.ic_provider_default
-     }
 
-private fun providerInitial(id: String): String = when (id) {
-    "tiktok" -> "TT"
-    "instagram" -> "IG"
-    "youtube" -> "YT"
-    "facebook" -> "FB"
-    "x" -> "X"
-    "spotify" -> "SP"
-    else -> id.take(2).uppercase()
-}
 
 @Composable
 private fun ToastCard(message: String, type: ToastType) {

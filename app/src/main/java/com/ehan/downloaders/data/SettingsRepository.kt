@@ -18,7 +18,8 @@ data class UserPreferences(
     val isDarkTheme: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val counter: Int = 0,
-    val themeMode: String = ThemeMode.SYSTEM.label
+    val themeMode: String = ThemeMode.SYSTEM.label,
+    val isFloatingRunning: Boolean = false,
 )
 
 class UserPreferencesRepository(
@@ -30,6 +31,7 @@ class UserPreferencesRepository(
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val COUNTER = intPreferencesKey("counter")
         val THEMEMODE = stringPreferencesKey("theme_mode")
+        val FLOATINGRUNNING = booleanPreferencesKey("floating_running")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -46,12 +48,14 @@ class UserPreferencesRepository(
             val notificationsEnabled: Boolean = preferences[PreferencesKeys.NOTIFICATIONS_ENABLED] ?: true
             val counter: Int = preferences[PreferencesKeys.COUNTER] ?: 0
             val themeMode: String = preferences[PreferencesKeys.THEMEMODE] ?: (ThemeMode.SYSTEM).label
+            val isFloatingRunning: Boolean = preferences[PreferencesKeys.FLOATINGRUNNING] ?: false
             UserPreferences(
                 username = username,
                 isDarkTheme = isDarkTheme,
                 notificationsEnabled = notificationsEnabled,
                 counter = counter,
-                themeMode = themeMode
+                themeMode = themeMode,
+                isFloatingRunning = isFloatingRunning,
             )
         }
 
@@ -98,6 +102,12 @@ class UserPreferencesRepository(
                     preferences[PreferencesKeys.COUNTER] = angka
                 }
             }
+        }
+    }
+
+    suspend fun setFloatingRunning(value: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.FLOATINGRUNNING] = value
         }
     }
 

@@ -263,48 +263,60 @@ object Icons {
     return _ContentCopy!!
   }
 
-  val Home: ImageVector
-    get() {
-      if (_Home != null) {
-        return _Home!!
-      }
-      _Home =
-        ImageVector.Builder(
-            name = "Home",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-          )
-          .apply {
-            path(
-              fill = SolidColor(Color.Black),
-              fillAlpha = 1f,
-              stroke = null,
-              strokeAlpha = 1f,
-              strokeLineWidth = 1f,
-              strokeLineCap = StrokeCap.Butt,
-              strokeLineJoin = StrokeJoin.Bevel,
-              strokeLineMiter = 1f,
-              pathFillType = PathFillType.NonZero,
-            ) {
-            moveTo(10f, 20f)
-            verticalLineToRelative(-6f)
-            horizontalLineToRelative(4f)
-            verticalLineToRelative(6f)
-            horizontalLineToRelative(5f)
-            verticalLineToRelative(-8f)
-            horizontalLineToRelative(3f)
-            lineTo(12f, 3f)
-            lineTo(2f, 12f)
-            horizontalLineToRelative(3f)
-            verticalLineToRelative(8f)
-            close()
-            }
-          }
-          .build()
+   val Home: ImageVector
+  get() {
+    if (_Home != null) {
       return _Home!!
     }
+    _Home =
+      ImageVector.Builder(
+          name = "home",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(6f, 19f)
+            horizontalLineTo(9f)
+            verticalLineTo(13f)
+            horizontalLineToRelative(6f)
+            verticalLineToRelative(6f)
+            horizontalLineToRelative(3f)
+            verticalLineTo(10f)
+            lineTo(12f, 5.5f)
+            lineTo(6f, 10f)
+            verticalLineToRelative(9f)
+            close()
+            moveTo(4f, 21f)
+            verticalLineTo(9f)
+            lineTo(12f, 3f)
+            lineToRelative(8f, 6f)
+            verticalLineTo(21f)
+            horizontalLineTo(13f)
+            verticalLineTo(15f)
+            horizontalLineTo(11f)
+            verticalLineToRelative(6f)
+            horizontalLineTo(4f)
+            close()
+            moveToRelative(8f, -8.75f)
+            close()
+          }
+        }
+        .build()
+    return _Home!!
+  }
 
 
  val HomeFill: ImageVector
@@ -347,6 +359,51 @@ object Icons {
         }
         .build()
     return _HomeFill!!
+  }
+
+  val LayersFill: ImageVector
+  get() {
+    if (_LayersFill != null) {
+      return _LayersFill!!
+    }
+    _LayersFill =
+      ImageVector.Builder(
+          name = "layers_fill",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(12f, 21.05f)
+            lineToRelative(-9f, -7f)
+            lineTo(4.65f, 12.8f)
+            lineTo(12f, 18.5f)
+            lineToRelative(7.35f, -5.7f)
+            lineTo(21f, 14.05f)
+            lineToRelative(-9f, 7f)
+            close()
+            moveTo(12f, 16f)
+            lineTo(3f, 9f)
+            lineTo(12f, 2f)
+            lineToRelative(9f, 7f)
+            lineToRelative(-9f, 7f)
+            close()
+          }
+        }
+        .build()
+    return _LayersFill!!
   }
 
   val Refresh: ImageVector
@@ -657,7 +714,199 @@ object Icons {
             .build()
           return _Send!!
       }
-    
+
+    val Settings: ImageVector
+  get() {
+    if (_Settings != null) {
+      return _Settings!!
+    }
+    _Settings =
+      ImageVector.Builder(
+          name = "settings",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(9.25f, 22f)
+            lineTo(8.85f, 18.8f)
+            quadTo(8.53f, 18.68f, 8.24f, 18.5f)
+            reflectiveQuadTo(7.68f, 18.13f)
+            lineTo(4.7f, 19.38f)
+            lineTo(1.95f, 14.63f)
+            lineTo(4.53f, 12.68f)
+            quadTo(4.5f, 12.5f, 4.5f, 12.34f)
+            quadToRelative(0f, -0.16f, 0f, -0.34f)
+            reflectiveQuadToRelative(0f, -0.34f)
+            reflectiveQuadTo(4.53f, 11.33f)
+            lineTo(1.95f, 9.38f)
+            lineTo(4.7f, 4.63f)
+            lineTo(7.68f, 5.88f)
+            quadTo(7.95f, 5.68f, 8.25f, 5.5f)
+            reflectiveQuadTo(8.85f, 5.2f)
+            lineTo(9.25f, 2f)
+            horizontalLineToRelative(5.5f)
+            lineToRelative(0.4f, 3.2f)
+            quadToRelative(0.33f, 0.13f, 0.61f, 0.3f)
+            reflectiveQuadToRelative(0.56f, 0.38f)
+            lineTo(19.3f, 4.63f)
+            lineToRelative(2.75f, 4.75f)
+            lineToRelative(-2.57f, 1.95f)
+            quadToRelative(0.02f, 0.18f, 0.02f, 0.34f)
+            reflectiveQuadToRelative(0f, 0.34f)
+            reflectiveQuadToRelative(0f, 0.34f)
+            reflectiveQuadToRelative(-0.05f, 0.34f)
+            lineToRelative(2.57f, 1.95f)
+            lineToRelative(-2.75f, 4.75f)
+            lineTo(16.33f, 18.13f)
+            quadToRelative(-0.27f, 0.2f, -0.57f, 0.38f)
+            reflectiveQuadToRelative(-0.6f, 0.3f)
+            lineTo(14.75f, 22f)
+            horizontalLineTo(9.25f)
+            close()
+            moveTo(11f, 20f)
+            horizontalLineToRelative(1.98f)
+            lineToRelative(0.35f, -2.65f)
+            quadToRelative(0.78f, -0.2f, 1.44f, -0.59f)
+            reflectiveQuadToRelative(1.21f, -0.94f)
+            lineToRelative(2.47f, 1.03f)
+            lineToRelative(0.98f, -1.7f)
+            lineTo(17.28f, 13.52f)
+            quadToRelative(0.13f, -0.35f, 0.17f, -0.74f)
+            reflectiveQuadTo(17.5f, 12f)
+            reflectiveQuadTo(17.45f, 11.21f)
+            quadTo(17.4f, 10.83f, 17.28f, 10.48f)
+            lineTo(19.43f, 8.85f)
+            lineTo(18.45f, 7.15f)
+            lineTo(15.98f, 8.2f)
+            quadTo(15.43f, 7.63f, 14.76f, 7.24f)
+            reflectiveQuadTo(13.33f, 6.65f)
+            lineTo(13f, 4f)
+            horizontalLineTo(11.03f)
+            lineTo(10.68f, 6.65f)
+            quadTo(9.9f, 6.85f, 9.24f, 7.24f)
+            reflectiveQuadTo(8.03f, 8.17f)
+            lineTo(5.55f, 7.15f)
+            lineTo(4.58f, 8.85f)
+            lineToRelative(2.15f, 1.6f)
+            quadTo(6.6f, 10.83f, 6.55f, 11.2f)
+            reflectiveQuadTo(6.5f, 12f)
+            quadToRelative(0f, 0.4f, 0.05f, 0.77f)
+            reflectiveQuadToRelative(0.17f, 0.75f)
+            lineTo(4.58f, 15.15f)
+            lineToRelative(0.98f, 1.7f)
+            lineTo(8.03f, 15.8f)
+            quadToRelative(0.55f, 0.58f, 1.21f, 0.96f)
+            reflectiveQuadToRelative(1.44f, 0.59f)
+            lineTo(11f, 20f)
+            close()
+            moveToRelative(1.05f, -4.5f)
+            quadToRelative(1.45f, 0f, 2.47f, -1.03f)
+            reflectiveQuadTo(15.55f, 12f)
+            reflectiveQuadTo(14.53f, 9.52f)
+            reflectiveQuadTo(12.05f, 8.5f)
+            quadToRelative(-1.47f, 0f, -2.49f, 1.02f)
+            reflectiveQuadTo(8.55f, 12f)
+            reflectiveQuadToRelative(1.01f, 2.47f)
+            reflectiveQuadToRelative(2.49f, 1.03f)
+            close()
+            moveTo(12f, 12f)
+            close()
+          }
+        }
+        .build()
+    return _Settings!!
+  }
+
+  val SettingsFill: ImageVector
+  get() {
+    if (_SettingsFill != null) {
+      return _SettingsFill!!
+    }
+    _SettingsFill =
+      ImageVector.Builder(
+          name = "settings_fill",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(9.25f, 22f)
+            lineTo(8.85f, 18.8f)
+            quadTo(8.53f, 18.68f, 8.24f, 18.5f)
+            reflectiveQuadTo(7.68f, 18.13f)
+            lineTo(4.7f, 19.38f)
+            lineTo(1.95f, 14.63f)
+            lineTo(4.53f, 12.68f)
+            quadTo(4.5f, 12.5f, 4.5f, 12.34f)
+            quadToRelative(0f, -0.16f, 0f, -0.34f)
+            reflectiveQuadToRelative(0f, -0.34f)
+            reflectiveQuadTo(4.53f, 11.33f)
+            lineTo(1.95f, 9.38f)
+            lineTo(4.7f, 4.63f)
+            lineTo(7.68f, 5.88f)
+            quadTo(7.95f, 5.68f, 8.25f, 5.5f)
+            reflectiveQuadTo(8.85f, 5.2f)
+            lineTo(9.25f, 2f)
+            horizontalLineToRelative(5.5f)
+            lineToRelative(0.4f, 3.2f)
+            quadToRelative(0.33f, 0.13f, 0.61f, 0.3f)
+            reflectiveQuadToRelative(0.56f, 0.38f)
+            lineTo(19.3f, 4.63f)
+            lineToRelative(2.75f, 4.75f)
+            lineToRelative(-2.57f, 1.95f)
+            quadToRelative(0.02f, 0.18f, 0.02f, 0.34f)
+            reflectiveQuadToRelative(0f, 0.34f)
+            reflectiveQuadToRelative(0f, 0.34f)
+            reflectiveQuadToRelative(-0.05f, 0.34f)
+            lineToRelative(2.57f, 1.95f)
+            lineToRelative(-2.75f, 4.75f)
+            lineTo(16.33f, 18.13f)
+            quadToRelative(-0.27f, 0.2f, -0.57f, 0.38f)
+            reflectiveQuadToRelative(-0.6f, 0.3f)
+            lineTo(14.75f, 22f)
+            horizontalLineTo(9.25f)
+            close()
+            moveToRelative(2.8f, -6.5f)
+            quadToRelative(1.45f, 0f, 2.47f, -1.03f)
+            reflectiveQuadTo(15.55f, 12f)
+            reflectiveQuadTo(14.53f, 9.52f)
+            reflectiveQuadTo(12.05f, 8.5f)
+            quadToRelative(-1.47f, 0f, -2.49f, 1.02f)
+            reflectiveQuadTo(8.55f, 12f)
+            reflectiveQuadToRelative(1.01f, 2.47f)
+            reflectiveQuadToRelative(2.49f, 1.03f)
+            close()
+          }
+        }
+        .build()
+    return _SettingsFill!!
+  }
+
     val Info: ImageVector
       get() {
           if (_Info != null) {
@@ -1076,6 +1325,62 @@ object Icons {
     return _VideoFrameSave!!
   }
 
+   val Download2: ImageVector
+  get() {
+    if (_Download2 != null) {
+      return _Download2!!
+    }
+    _Download2 =
+      ImageVector.Builder(
+          name = "Download_2",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(12f, 16f)
+            lineTo(7f, 11f)
+            lineTo(8.4f, 9.55f)
+            lineToRelative(2.6f, 2.6f)
+            verticalLineTo(4f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(8.15f)
+            lineToRelative(2.6f, -2.6f)
+            lineTo(17f, 11f)
+            lineToRelative(-5f, 5f)
+            close()
+            moveTo(6f, 20f)
+            quadTo(5.18f, 20f, 4.59f, 19.41f)
+            reflectiveQuadTo(4f, 18f)
+            verticalLineTo(15f)
+            horizontalLineTo(6f)
+            verticalLineToRelative(3f)
+            horizontalLineTo(18f)
+            verticalLineTo(15f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(3f)
+            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
+            reflectiveQuadTo(18f, 20f)
+            horizontalLineTo(6f)
+            close()
+          }
+        }
+        .build()
+    return _Download2!!
+  }
+
   val Download: ImageVector
   get() {
     if (_Download != null) {
@@ -1352,6 +1657,7 @@ private var _CopyAll: ImageVector? = null
 private var _ContentCopy: ImageVector? = null
 private var _Home: ImageVector? = null
 private var _HomeFill: ImageVector? = null
+private var _LayersFill: ImageVector? = null
 private var _Refresh: ImageVector? = null
 private var _Add: ImageVector? = null
 private var _Delete: ImageVector? = null
@@ -1359,6 +1665,8 @@ private var _Edit: ImageVector? = null
 private var _MoreVert: ImageVector? = null
 private var _PlayArrow: ImageVector? = null
 private var _Send: ImageVector? = null
+private var _Settings: ImageVector? = null
+private var _SettingsFill: ImageVector? = null
 private var _Info: ImageVector? = null
 private var _Close: ImageVector? = null
 private var _ContentPaste: ImageVector? = null
@@ -1366,6 +1674,7 @@ private var _Link2: ImageVector? = null
 private var _History: ImageVector? = null
 private var _VideoFrameSave: ImageVector? = null
 private var _Download: ImageVector? = null
+private var _Download2: ImageVector? = null
 private var _AudioFile: ImageVector? = null
 private var _VideoFile: ImageVector? = null
 private var _Photo: ImageVector? = null

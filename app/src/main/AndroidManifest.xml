@@ -25,6 +25,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Trampoline transparan untuk membaca clipboard di Android 10+ -->
+        <activity
+            android:name=".service.ClipboardCaptureActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Layanan bubble melayang (foreground service) -->
+        <service
+            android:name=".service.FloatingDownloaderService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating_downloader_overlay_bubble" />
+        </service>
+
+        <!-- Aksi cepat dari notifikasi persisten -->
+        <receiver
+            android:name=".service.FloatingActionReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

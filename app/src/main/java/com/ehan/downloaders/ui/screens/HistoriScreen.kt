@@ -45,6 +45,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.flow.collectLatest
 import com.ehan.downloaders.model.HistoryItem
 import com.ehan.downloaders.ui.MainViewModel
+import com.ehan.downloaders.ui.components.GhostButton
 import com.ehan.downloaders.util.Format
 
 @Composable
@@ -122,20 +123,7 @@ fun HistoriScreen(viewModel: MainViewModel) {
     }
 }
 */
-@Composable
-private fun GhostButton(text: String, onClick: () -> Unit) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 11.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 7.dp),
-    )
-}
+
 
 @Composable
 private fun HistorySection(
