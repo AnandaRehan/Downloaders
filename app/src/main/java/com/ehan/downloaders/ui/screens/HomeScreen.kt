@@ -104,7 +104,7 @@ import com.ehan.downloaders.ui.components.GhostButton
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.ui.util.copyToClipboard
 import com.ehan.downloaders.ui.util.runWithCooldown
-import com.ehan.downloaders.data.DownloadData
+import com.ehan.downloaders.data.DownloadItem
 import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.model.Author
 import com.ehan.downloaders.model.HomeUiState
@@ -396,7 +396,7 @@ fun MultiDownloaderContent(
 private val ONBOARDING_STEPS = listOf(
     Triple("01", "Tempel link", "Salin link video dari aplikasi atau browser, lalu tempel di kolom atas."),
     Triple("02", "Pilih kualitas", "Tersedia HD tanpa watermark, SD, versi watermark, dan audio MP3."),
-    Triple("03", "Unduh & simpan", "Klik tombol unduhan. Berkas akan masuk ke folder Downloads."),
+    Triple("03", "Unduh & pantau", "Klik tombol unduhan. Progres tampil di tab Unduhan dan berkas masuk ke Downloads/Downloaders."),
 )
 
 @Composable
@@ -884,7 +884,7 @@ private fun SearchCard(viewModel: MainViewModel, scope: CoroutineScope = remembe
             Button(
                 onClick = {
                     runWithCooldown(scope, { disabled1 = it }, cooldownMs = delayDef) {
-                        if (urlText.isNotBlank()) viewModel.submit()
+                        viewModel.submit()
                     }
                 },
                 enabled = !disabled1,

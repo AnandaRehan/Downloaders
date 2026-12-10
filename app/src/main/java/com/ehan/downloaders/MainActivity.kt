@@ -47,7 +47,6 @@ import com.ehan.downloaders.ui.theme.ThemeMode
 import com.ehan.downloaders.ui.MainViewModel
 import com.ehan.downloaders.ui.App
 import com.ehan.downloaders.ui.theme.DownloadersTheme
-import com.ehan.downloaders.data.DownloadDatabase
 
 class MainActivity : ComponentActivity() {
     private val viewmodel: MainViewModel by viewModels {
@@ -58,7 +57,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val database = DownloadDatabase.getDatabase(this)
         val sharedLink = intent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
 
         setContent {
@@ -74,11 +72,7 @@ class MainActivity : ComponentActivity() {
             }
 
             DownloadersTheme(darkTheme = isDark) {
-                val downloadViewModel: DownloadViewModel = viewModel(
-                    factory = DownloadViewModelFactory(
-                        downloadDao = database.downloadDao()
-                    )
-                )
+                val galleryViewModel: GalleryViewModel = viewModel()
 
                 Surface(
                     modifier = Modifier
@@ -92,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     
                     App(
                         viewmodel = viewmodel,
-                        downloadViewModel = downloadViewModel,
+                        galleryViewModel = galleryViewModel,
                         initialUrl = sharedLink
                     )
                 }

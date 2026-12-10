@@ -65,10 +65,28 @@ object Format {
 
     fun isWebUrl(raw: String): Boolean = safeUrl(raw) != null
 
-    fun sanitizeFilename(value: String?): String =
-        (value ?: "tiktok")
-            .replace(Regex("[^\\w.-]+"), "_")
-            .trim('_')
-            .take(48)
-            .ifEmpty { "tiktok" }
+    /** Dipertahankan untuk kompatibilitas; logika ada di [FileName.sanitizePart]. */
+    fun sanitizeFilename(value: String?): String = FileName.sanitizePart(value, "tiktok")
+
+    /** 1.2 MB, 850 KB, dst. */
+    fun fileSize(bytes: Long): String {
+        if (bytes <= 0L) return "0 B"
+        val units = arrayOf("B", "KB", "MB", "GB", "TB")
+        var value = bytes.toDouble()
+        var unit = 0
+        while (value >= 1024.0 && unit < units.lastIndex) {
+            value /= 1024.0
+            unit++
+        }
+        return if (unit == 0) {
+            "${value.toLong()} ${units[unit]}"
+        } else {
+            String.format(Locale.US, "%.1f %s", value, units[unit])
+        }
+    }
+
+    fun speed(bytesPerSecond: Long): String {
+        if (bytesPerSecond <= 0L) return "0 B/s"
+        return "${fileSize(bytesPerSecond)}/s"
+    }
 }

@@ -1,12 +1,12 @@
 package com.ehan.downloaders.data
 
 import com.ehan.downloaders.AppConfig
-import com.ehan.downloaders.BuildConfig
 import com.ehan.downloaders.model.Author
 import com.ehan.downloaders.model.DownloadOption
 import com.ehan.downloaders.model.DownloadType
 import com.ehan.downloaders.model.MediaResult
 import com.ehan.downloaders.model.Stats
+import com.ehan.downloaders.util.FileName
 import com.ehan.downloaders.util.Format
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -17,10 +17,10 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
-import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
@@ -34,6 +34,8 @@ data class TiktokResponse(
     val code: Int? = null,
     val error: String? = null,
     val data: TiktokData? = null,
+    /** Beberapa endpoint memakai `message` alih-alih `msg`. */
+    val message: String? = null,
 )
 
 @Serializable
@@ -59,6 +61,7 @@ data class TiktokData(
     val images: List<String?>? = null,
     /** URL video untuk foto live. Posisi sejajar dengan [images]. */
     @SerialName("live_images") val liveImages: List<String?>? = null,
+    @kotlinx.serialization.Transient val sourceUrl: String? = null,
 )
 
 @Serializable
@@ -70,6 +73,32 @@ data class TiktokAuthor(
 
 @Serializable
 data class TiktokMusicInfo(val play: String? = null)
+
+/** Respons `/dashboard_api/user/info` untuk menguji kunci dan membaca kuota. */
+@Serializable
+data class TikwmAccountResponse(
+    val code: Int? = null,
+    val msg: String? = null,
+    val data: TikwmAccountData? = null,
+)
+
+@Serializable
+data class TikwmAccountData(
+    val username: String? = null,
+    @SerialName("plan_name") val planName: String? = null,
+    val quota: Long? = null,
+    @SerialName("used_quota") val usedQuota: Long? = null,
+    @SerialName("quota_remaining") val quotaRemaining: Long? = null,
+)
+
+/** Ringkasan akun TikWM yang ditampilkan setelah tombol "Uji" ditekan. */
+data class TikwmAccountInfo(
+    val username: String? = null,
+    val planName: String? = null,
+    val quota: Long? = null,
+    val usedQuota: Long? = null,
+    val quotaRemaining: Long? = null,
+)
 
 private val localData: Map<String, TiktokResponse> = mapOf(
     "tiktoktest1" to TiktokResponse( // https://vt.tiktok.com/ZSsrVctF8/
@@ -108,6 +137,8 @@ object TiktokRepository {
     private val serializer = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
+        // Sebagian respons mengirim `code` sebagai string, mis. {"code":"10401"}.
+        isLenient = true
     }
 
     private val client = HttpClient(OkHttp) {
@@ -149,28 +180,50 @@ object TiktokRepository {
     suspend fun fetch(url: String, isHd: Boolean = true): TiktokResponse = withContext(Dispatchers.IO) {
         val hd = if (isHd) "1" else "0"
         val cleanUrl = extractTikTokUrl(url) ?: url
-        val apiKey = AppConfig.TIKTOK_API_KEY.trim()
+        val apiKey = AppRuntimeSettings.tikwmApiKey.trim()
         if (apiKey.isEmpty()) {
             throw IllegalStateException(
-                "API key TikTok belum diisi. Buka AppConfig.kt, isi TIKTOK_API_KEY, lalu jalankan ulang aplikasi.",
+                "Kunci API TikTok belum diisi. Buka Pengaturan → API TikTok untuk menambahkan kunci.",
             )
         }
 
         val targetUrl = resolveFinalUrl(cleanUrl)
+        var sourceUrl = targetUrl
         withNetworkErrors {
             var response = requestTikwm(targetUrl, hd, apiKey)
             if (targetUrl != cleanUrl && !response.status.isSuccess()) {
                 val fallbackResponse = requestTikwm(cleanUrl, hd, apiKey)
-                if (fallbackResponse.status.isSuccess()) response = fallbackResponse
+                if (fallbackResponse.status.isSuccess()) {
+                    sourceUrl = cleanUrl
+                    response = fallbackResponse
+                }
             }
 
             when (val status = response.status.value) {
                 401, 403 -> throw IllegalStateException(
-                    "API key ditolak. Periksa kembali AppConfig.TIKTOK_API_KEY.",
+                    "Kunci API ditolak. Periksa kembali kunci di Pengaturan → API TikTok.",
+                )
+                429 -> throw IllegalStateException(
+                    "Batas permintaan API tercapai. Tunggu sebentar lalu coba lagi.",
                 )
                 !in 200..299 -> throw IllegalStateException("Server menolak permintaan (HTTP $status).")
             }
-            response.body()
+            val res: TiktokResponse = response.body()
+            when (res.code) {
+                1009 -> throw IllegalStateException(
+                    "Kunci API belum dikirim. Periksa pengaturan API TikTok.",
+                )
+                1010, 10401 -> throw IllegalStateException(
+                    "Kunci API tidak dikenali. Periksa kunci di Pengaturan → API TikTok.",
+                )
+                10429 -> throw IllegalStateException(
+                    "Batas permintaan per menit tercapai. Tunggu sebentar lalu coba lagi.",
+                )
+                10430 -> throw IllegalStateException(
+                    "Kuota API sudah habis. Periksa paket di dashboard TikWM.",
+                )
+            }
+            res.copy(data = res.data?.copy(sourceUrl = sourceUrl))
         }
     }
 
@@ -185,17 +238,18 @@ object TiktokRepository {
             val data = payload.data
             if (!isSuccessPayload(payload) || data == null) {
                 throw IllegalStateException(
-                    payload.msg ?: payload.error ?: "Gagal mengambil data dari TikTok.",
+                    payload.msg ?: payload.error ?: payload.message ?: "Gagal mengambil data dari TikTok.",
                 )
             }
 
+            val sourceUrl = data.sourceUrl ?: cleanUrl
             val rawAuthor = data.author
-            val username = Format.sanitizeFilename(rawAuthor?.uniqueId ?: "tiktok")
-            val id = Format.sanitizeFilename(data.id ?: data.awemeId ?: "video")
+            val username = rawAuthor?.uniqueId?.takeIf { it.isNotBlank() } ?: "tiktok"
+            val id = getId(data)
 
             MediaResult(
                 platform = "tiktok",
-                title = data.title?.takeIf { it.isNotBlank() } ?: "Tanpa judul",
+                title = getTitle(data),
                 author = Author(
                     name = rawAuthor?.nickname?.takeIf { it.isNotBlank() } ?: "Tidak diketahui",
                     username = rawAuthor?.uniqueId?.let { "@$it" } ?: "",
@@ -211,10 +265,78 @@ object TiktokRepository {
                     comments = data.commentCount ?: 0,
                     shares = data.shareCount ?: 0,
                 ),
-                sourceUrl = url,
-                downloads = buildDownloads(data, username, id),
+                sourceUrl = sourceUrl,
+                downloads = buildDownloads(data, sourceUrl, username, id),
             )
         }
+    }
+
+    /**
+     * Uji satu kunci API ke endpoint dashboard TikWM lalu kembalikan info
+     * paket/kuota. Dipakai tombol "Uji" di Pengaturan sebelum kunci disimpan.
+     */
+    suspend fun verifyApiKey(rawKey: String): TikwmAccountInfo = withContext(Dispatchers.IO) {
+        val key = rawKey.trim()
+        if (key.isEmpty()) {
+            throw IllegalStateException("Kunci API masih kosong.")
+        }
+
+        val response = try {
+            client.get(AppConfig.TIKTOK_DASHBOARD_INFO_ENDPOINT) {
+                header("x-tikwmapi-key", key)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw IllegalStateException(
+                e.message?.takeIf { it.isNotBlank() }
+                    ?: "Tidak bisa terhubung ke TikWM. Periksa koneksi internet.",
+            )
+        }
+
+        when (response.status.value) {
+            401, 403 -> throw IllegalStateException(
+                "Kunci API ditolak. Pastikan kunci disalin dengan benar dari dashboard.",
+            )
+            429 -> throw IllegalStateException(
+                "Batas permintaan tercapai. Coba lagi beberapa saat lagi.",
+            )
+        }
+        if (!response.status.isSuccess()) {
+            throw IllegalStateException("Server mengembalikan HTTP ${response.status.value}.")
+        }
+
+        val payload = try {
+            response.body<TikwmAccountResponse>()
+        } catch (_: Exception) {
+            throw IllegalStateException("Respons server tidak dapat dibaca.")
+        }
+
+        when (payload.code) {
+            1009 -> throw IllegalStateException("Kunci API belum dikirim. Periksa kembali kuncinya.")
+            1010, 10401 -> throw IllegalStateException(
+                "Kunci API tidak dikenali oleh server. Pastikan kunci dari dashboard disalin dengan benar.",
+            )
+            10429 -> throw IllegalStateException("Batas permintaan tercapai. Coba lagi nanti.")
+            10430 -> throw IllegalStateException("Kuota API sudah habis.")
+        }
+        if (payload.code != null && payload.code != 0) {
+            throw IllegalStateException(
+                payload.msg?.takeIf { it.isNotBlank() }
+                    ?: "Kunci API tidak valid (kode ${payload.code}).",
+            )
+        }
+
+        val data = payload.data
+            ?: throw IllegalStateException(payload.msg?.takeIf { it.isNotBlank() } ?: "Data akun tidak tersedia.")
+
+        TikwmAccountInfo(
+            username = data.username,
+            planName = data.planName,
+            quota = data.quota,
+            usedQuota = data.usedQuota,
+            quotaRemaining = data.quotaRemaining,
+        )
     }
 
     private suspend fun requestTikwm(url: String, hd: String, apiKey: String) =
@@ -231,8 +353,10 @@ object TiktokRepository {
         block()
     } catch (e: IllegalStateException) {
         throw e
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
-        val isDebug = BuildConfig.BUILD_TYPE.contains("debug", ignoreCase = true) || BuildConfig.DEBUG
+        val isDebug = AppConfig.ISDEBUG
         if (e is TimeoutCancellationException ||
             e::class.simpleName?.contains("timeout", ignoreCase = true) == true
         ) {
@@ -246,28 +370,37 @@ object TiktokRepository {
             if (msg == null || ignore.any { msg.contains(it, ignoreCase = true) }) {
                 throw IllegalStateException("Gagal terhubung ke server. Periksa koneksi internet.")
             } else {
-                throw IllegalStateException(e.message)
+                throw IllegalStateException(e.message ?: "Gagal terhubung ke server. Periksa koneksi internet.")
             }
         }
     }
 
-    private fun buildDownloads(data: TiktokData, username: String, id: String): List<DownloadOption> =
+    private fun buildDownloads(data: TiktokData, sourceUrl: String, username: String, id: String): List<DownloadOption> =
         buildList {
             fun add(
                 label: String,
                 sublabel: String,
                 rawUrl: String?,
-                suffix: String,
+                variant: String?,
+                extension: String,
                 type: DownloadType,
                 accent: Boolean = false,
             ) {
                 val safe = Format.safeUrl(rawUrl) ?: return
                 add(
                     DownloadOption(
+                        platform = "TIKTOK",
                         label = label,
                         sublabel = sublabel,
                         url = safe,
-                        filename = "tiktok-$username-$id$suffix",
+                        sourceUrl = sourceUrl,
+                        filename = FileName.build(
+                            platform = "tiktok",
+                            author = username,
+                            title = getTitle(data),
+                            variant = variant,
+                            extension = extension,
+                        ),
                         type = type,
                         accent = accent,
                     )
@@ -282,7 +415,8 @@ object TiktokRepository {
                         label = "Foto ${index + 1}",
                         sublabel = "Slide ${index + 1} dari ${photos.size}",
                         rawUrl = photoUrl,
-                        suffix = "-foto-${index + 1}.jpg",
+                        variant = "foto-${index + 1}",
+                        extension = "jpg",
                         type = DownloadType.IMAGE,
                         accent = index == 0,
                     )
@@ -294,23 +428,28 @@ object TiktokRepository {
                         label = "Live ${index + 1}",
                         sublabel = "Video foto live",
                         rawUrl = liveUrl,
-                        suffix = "-live-${index + 1}.mp4",
+                        variant = "live-${index + 1}",
+                        extension = "mp4",
                         type = DownloadType.VIDEO,
                     )
                 }
             } else {
-                add("HD", "Tanpa watermark", data.hdplay, "-hd.mp4", DownloadType.VIDEO, accent = true)
-                add("SD", "Tanpa watermark", data.play, "-sd.mp4", DownloadType.VIDEO)
-                add("Video", "Dengan watermark", data.wmplay, "-wm.mp4", DownloadType.VIDEO)
+                add("HD", "Tanpa watermark", data.hdplay, "hd", "mp4", DownloadType.VIDEO, accent = true)
+                add("SD", "Tanpa watermark", data.play, "sd", "mp4", DownloadType.VIDEO)
+                add("Video", "Dengan watermark", data.wmplay, "wm", "mp4", DownloadType.VIDEO)
             }
 
-            add("Audio", "MP3", data.music ?: data.musicInfo?.play, ".mp3", DownloadType.AUDIO)
+            add("Audio", "MP3", data.music ?: data.musicInfo?.play, null, "mp3", DownloadType.AUDIO)
         }
 
     fun getId(data: TiktokData?): String {
         val id = data?.id?.takeIf { it.isNotBlank() }
             ?: data?.awemeId?.takeIf { it.isNotBlank() }
         return id ?: System.currentTimeMillis().toString()
+    }
+
+    fun getTitle(data: TiktokData?): String {
+        return data?.title?.takeIf { it.isNotBlank() } ?: "TikTok ${System.currentTimeMillis().toString()}"
     }
 
     fun extractTikTokUrl(input: String): String? {

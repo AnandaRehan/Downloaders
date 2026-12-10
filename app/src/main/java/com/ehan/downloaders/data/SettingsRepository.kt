@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import com.ehan.downloaders.AppConfig
 import com.ehan.downloaders.ui.theme.ThemeMode
 
 data class UserPreferences(
@@ -20,6 +21,9 @@ data class UserPreferences(
     val counter: Int = 0,
     val themeMode: String = ThemeMode.SYSTEM.label,
     val isFloatingRunning: Boolean = false,
+    val maxConcurrentDownloads: Int = AppConfig.DEFAULT_CONCURRENT_DOWNLOADS,
+    /** Kunci custom dari dashboard TikWM. Kosong berarti memakai kunci bawaan APK. */
+    val tiktokApiKey: String = "",
 )
 
 class UserPreferencesRepository(
@@ -32,6 +36,8 @@ class UserPreferencesRepository(
         val COUNTER = intPreferencesKey("counter")
         val THEMEMODE = stringPreferencesKey("theme_mode")
         val FLOATINGRUNNING = booleanPreferencesKey("floating_running")
+        val MAX_CONCURRENT_DOWNLOADS = intPreferencesKey("max_concurrent_downloads")
+        val TIKTOK_API_KEY = stringPreferencesKey("tiktok_api_key")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -49,6 +55,12 @@ class UserPreferencesRepository(
             val counter: Int = preferences[PreferencesKeys.COUNTER] ?: 0
             val themeMode: String = preferences[PreferencesKeys.THEMEMODE] ?: (ThemeMode.SYSTEM).label
             val isFloatingRunning: Boolean = preferences[PreferencesKeys.FLOATINGRUNNING] ?: false
+            val maxConcurrentDownloads: Int = (preferences[PreferencesKeys.MAX_CONCURRENT_DOWNLOADS]
+                ?: AppConfig.DEFAULT_CONCURRENT_DOWNLOADS).coerceIn(
+                AppConfig.MIN_CONCURRENT_DOWNLOADS,
+                AppConfig.MAX_CONCURRENT_DOWNLOADS,
+            )
+            val tiktokApiKey: String = preferences[PreferencesKeys.TIKTOK_API_KEY].orEmpty()
             UserPreferences(
                 username = username,
                 isDarkTheme = isDarkTheme,
@@ -56,6 +68,8 @@ class UserPreferencesRepository(
                 counter = counter,
                 themeMode = themeMode,
                 isFloatingRunning = isFloatingRunning,
+                maxConcurrentDownloads = maxConcurrentDownloads,
+                tiktokApiKey = tiktokApiKey,
             )
         }
 
@@ -87,6 +101,30 @@ class UserPreferencesRepository(
             preferences[PreferencesKeys.NOTIFICATIONS_ENABLED] = enabled
         }
     }
+
+    suspend fun setMaxConcurrentDownloads(value: Int) {
+        val normalized = value.coerceIn(
+            AppConfig.MIN_CONCURRENT_DOWNLOADS,
+            AppConfig.MAX_CONCURRENT_DOWNLOADS,
+        )
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MAX_CONCURRENT_DOWNLOADS] = normalized
+        }
+    }
+
+    suspend fun setTiktokApiKey(value: String) {
+        val normalized = value.trim()
+        AppRuntimeSettings.setCustomTikwmApiKey(normalized)
+        dataStore.edit { preferences ->
+            if (normalized.isEmpty()) {
+                preferences.remove(PreferencesKeys.TIKTOK_API_KEY)
+            } else {
+                preferences[PreferencesKeys.TIKTOK_API_KEY] = normalized
+            }
+        }
+    }
+
+    suspend fun clearTiktokApiKey() = setTiktokApiKey("")
 
     private suspend fun setCounter(angka: Int, tipe: String = "set") {
         dataStore.edit { preferences ->
@@ -127,5 +165,6 @@ class UserPreferencesRepository(
         dataStore.edit { preferences ->
             preferences.clear()
         }
+        AppRuntimeSettings.setCustomTikwmApiKey("")
     }
 }

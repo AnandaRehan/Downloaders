@@ -7,6 +7,25 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+@Database(entities = [DownloadItem::class], version = 1, exportSchema = false)
+abstract class GalleryDatabase : RoomDatabase() {
+    abstract fun downloadDao(): DownloadDao
+
+    companion object {
+        @Volatile private var INSTANCE: GalleryDatabase? = null
+
+        fun get(context: Context): GalleryDatabase =
+            INSTANCE ?: synchronized(this) {
+                Room.databaseBuilder(
+                    context.applicationContext,
+                    GalleryDatabase::class.java,
+                    "downloader_gallery.db"
+                ).build().also { INSTANCE = it }
+            }
+    }
+}
+
+/**
 @Database(
     entities = [DownloadData::class],
     version = 1,
@@ -32,4 +51,4 @@ abstract class DownloadDatabase : RoomDatabase() {
             }
         }
     }
-}
+}*/

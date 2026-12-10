@@ -1,13 +1,12 @@
 package com.ehan.downloaders.service
 
-import android.app.DownloadManager
 import android.content.Context
-import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import com.ehan.downloaders.data.HistoryStore
 import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.data.TiktokRepository
+import com.ehan.downloaders.download.DownloadEngine
+import com.ehan.downloaders.download.InAppDownloadRequest
+import com.ehan.downloaders.util.FileName
 import com.ehan.downloaders.util.Format
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,12 +58,13 @@ class FloatingDownloadProcessor(private val context: Context) {
             val data = result.data // : com.ehan.downloaders.data.TiktokData
             if ((result.msg != "success" && result.code != 0) || data == null) {
                 throw IllegalStateException(
-                    result.msg ?: result.error ?: "Gagal mengambil data dari TikTok.",
+                    result.msg ?: result.error ?: result.message ?: "Gagal mengambil data dari TikTok.",
                 )
             }
             val baseId = TiktokRepository.getId(data)
-            val title = data.title?.takeIf { it.isNotBlank() } ?: "TikTok Video $baseId" // : String
-
+            val author = data.author?.uniqueId?.takeIf { it.isNotBlank() }
+            val title = TiktokRepository.getTitle(data)
+        
             // Postingan slide / photo mode: unduh semua foto.
             val images = data.images.orEmpty().mapIndexedNotNull { index, rawUrl ->
                 Format.safeUrl(rawUrl)?.let { (index + 1) to it }
@@ -72,7 +72,13 @@ class FloatingDownloadProcessor(private val context: Context) {
             if (images.isNotEmpty()) {
                 var enqueuedCount = 0
                 images.forEach { (position, imageUrl) ->
-                    val fileName = "tiktok-$baseId-foto-$position.jpg"
+                    val fileName = FileName.build(
+                        platform = "tiktok",
+                        author = author,
+                        title = title,
+                        variant = "foto-$position",
+                        extension = "jpg",
+                    )
                     val enqueued = enqueueDownload(
                         type = "foto",
                         url = imageUrl,
@@ -100,7 +106,13 @@ class FloatingDownloadProcessor(private val context: Context) {
 
                 return DownloadDetectionResult.Success(
                     title = title,
-                    fileName = "tiktok-$baseId-foto-1..${images.size}.jpg",
+                    fileName = FileName.build(
+                        platform = "tiktok",
+                        author = author,
+                        title = title,
+                        variant = "foto-1..${images.size}",
+                        extension = "jpg",
+                    ),
                     platform = "TIKTOK",
                 )
             }
@@ -119,7 +131,13 @@ class FloatingDownloadProcessor(private val context: Context) {
                 return DownloadDetectionResult.Error("Link unduhan video TikTok tidak ditemukan")
             }
 
-            val fileName = "tiktok-$baseId-$tipe.mp4"
+            val fileName = FileName.build(
+                platform = "tiktok",
+                author = author,
+                title = title,
+                variant = tipe,
+                extension = "mp4",
+            )
             val enqueued = enqueueDownload(
                 type = tipe,
                 url = playUrl,
@@ -165,37 +183,34 @@ class FloatingDownloadProcessor(private val context: Context) {
         userOriginalUrl: String
     ): Boolean {
         return try {
-            val request = DownloadManager.Request(Uri.parse(url))
-                .setTitle(listOfNotNull(sourcePlatform, type.uppercase(), title.ifBlank { null }).joinToString(" · "))
-                .setDescription("Mengunduh media $title")
-                .setMimeType(
-                    when (mediaType.uppercase()) {
-                        "VIDEO" -> "video/mp4"
-                        "AUDIO" -> "audio/mpeg"
-                        "IMAGE" -> "image/jpeg"
-                        else -> "application/octet-stream"
-                    }
-                )
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(true)
+            val request = InAppDownloadRequest(
+                url = url,
+                fileName = fileName,
+                title = listOfNotNull(
+                    sourcePlatform,
+                    type.uppercase(),
+                    title.ifBlank { null },
+                ).joinToString(" · "),
+                mimeType = when (mediaType.uppercase()) {
+                    "VIDEO" -> "video/mp4"
+                    "AUDIO" -> "audio/mpeg"
+                    "IMAGE" -> "image/jpeg"
+                    else -> "application/octet-stream"
+                },
+                mediaType = mediaType.uppercase(),
+                source = sourcePlatform,
+                thumbnailUrl = thumbnailUrl,
+                sourceUrl = userOriginalUrl,
+            )
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                request.setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_DOWNLOADS,
-                    fileName,
-                )
-            } else {
-                request.setDestinationInExternalFilesDir(
-                    context,
-                    Environment.DIRECTORY_DOWNLOADS,
-                    fileName,
-                )
-            }
-
-            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
-            val downloadId = manager?.enqueue(request)
-            downloadId != null
+            // Coba jaga unduhan tetap hidup lewat foreground service. Jika
+            // Android menolak peluncuran dari latar belakang, layanan bubble
+            // yang sedang aktif tetap menjaga proses aplikasi.
+            DownloadEngine.enqueue(
+                context = context,
+                requests = listOf(request),
+                startService = true,
+            ).isNotEmpty()
         } catch (_: Exception) {
             false
         }

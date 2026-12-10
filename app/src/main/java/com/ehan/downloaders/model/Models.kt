@@ -29,9 +29,11 @@ data class Stats(
 enum class DownloadType { VIDEO, AUDIO, IMAGE }
 
 data class DownloadOption(
+    val platform: String,
     val label: String,
     val sublabel: String = "",
     val url: String,
+    val sourceUrl: String,
     val filename: String,
     val type: DownloadType = DownloadType.VIDEO,
     val accent: Boolean = false,
@@ -51,6 +53,16 @@ data class MediaResult(
 
 @Serializable
 data class HistoryItem(
+    val title: String,
+    val thumbnail: String,
+    val platform: String,
+    val platformName: String,
+    val sourceUrl: String,
+    val time: Long,
+)
+
+@Serializable
+data class GaleryItem(
     val title: String,
     val thumbnail: String,
     val platform: String,

@@ -41,6 +41,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -101,12 +103,15 @@ import kotlinx.coroutines.launch
 import com.ehan.downloaders.R
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.ui.screens.AboutScreen
+import com.ehan.downloaders.ui.screens.ActiveDownloadBanner
+import com.ehan.downloaders.ui.screens.DownloadsScreen
+import com.ehan.downloaders.ui.screens.GalleryScreen
 import com.ehan.downloaders.ui.screens.HistoriScreen
 import com.ehan.downloaders.ui.screens.HomeScreen
 import com.ehan.downloaders.ui.screens.SettingsScreen
 import com.ehan.downloaders.ui.screens.MultiDownloaderContent
 import com.ehan.downloaders.ui.theme.AppPalette
-import com.ehan.downloaders.data.DownloadData
+import com.ehan.downloaders.data.DownloadItem
 import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.data.UraiDataModel
 import com.ehan.downloaders.model.DownloadOption
@@ -115,12 +120,14 @@ import com.ehan.downloaders.model.ToastType
 import com.ehan.downloaders.model.UiEvent
 import com.ehan.downloaders.model.DurationToast
 import com.ehan.downloaders.service.FloatingDownloaderService
-import com.ehan.downloaders.DownloadViewModel
+import com.ehan.downloaders.GalleryViewModel
 
 object Destinations {
     const val HOME = "home"
     const val SETTINGS = "settings"
     const val HISTORI = "histori"
+    const val GALLERY = "gallery"
+    const val UNDUHAN = "unduhan"
 }
 
 private data class BottomNavItem(
@@ -134,7 +141,7 @@ private data class BottomNavItem(
 @Composable
 fun App(
     viewmodel: MainViewModel,
-    downloadViewModel: DownloadViewModel,
+    galleryViewModel: GalleryViewModel,
     initialUrl: String = "",
     navController: NavHostController = rememberNavController()
 ) {
@@ -198,6 +205,14 @@ fun App(
     val userPreferences by viewmodel.userPreferences.collectAsStateWithLifecycle(
         lifecycleOwner = lifecycleOwner
     )
+    val apiKeyTestState by viewmodel.apiKeyTestState.collectAsStateWithLifecycle(
+        lifecycleOwner = lifecycleOwner,
+    )
+
+    val allDownloads by viewmodel.downloads.collectAsStateWithLifecycle(
+        lifecycleOwner = lifecycleOwner,
+    )
+    val activeDownloads = allDownloads.filter { it.isActive }
 
     val isFloatingRunning by FloatingDownloaderService.isServiceRunning.collectAsStateWithLifecycle(
         lifecycleOwner = lifecycleOwner
@@ -249,10 +264,6 @@ fun App(
         }
     }
 
-    val dataDownloader by downloadViewModel.dataDownloader.collectAsState()
-    val dataDownload by downloadViewModel.currentDownload.collectAsState()
-    val isRequest  by downloadViewModel.isRequest.collectAsState()
-
     val navItems = listOf(
         BottomNavItem(
             label = "Beranda",
@@ -261,10 +272,16 @@ fun App(
             unselectedIcon = Icons.Home,
         ),
         BottomNavItem(
-            label = "Histori",
-            route = Destinations.HISTORI,
-            selectedIcon = Icons.History,
-            unselectedIcon = Icons.History,
+            label = "Gallery",
+            route = Destinations.GALLERY,
+            selectedIcon = Icons.ImagesmodeFill,
+            unselectedIcon = Icons.Imagesmode,
+        ),
+        BottomNavItem(
+            label = "Unduhan",
+            route = Destinations.UNDUHAN,
+            selectedIcon = Icons.Download2Fill,
+            unselectedIcon = Icons.Download2,
         ),
         BottomNavItem(
             label = "Pengaturan",
@@ -352,11 +369,31 @@ fun App(
                         )
                     )
                 }
-                (currentDestination?.hierarchy?.any { it.route == Destinations.HISTORI } == true) || (currentRoute == Destinations.HISTORI) -> {
-                    
+                (currentDestination?.hierarchy?.any { it.route == Destinations.GALLERY } == true) || (currentRoute == Destinations.GALLERY) -> {
+                    TopAppBar(
+                        title = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Gallery",
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            titleContentColor = MaterialTheme.colorScheme.onSurface,
+                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                    )
                 }
                 (currentDestination?.hierarchy?.any { it.route == Destinations.SETTINGS } == true) || (currentRoute == Destinations.SETTINGS) -> {
-                    
                 }
             }
 
@@ -420,10 +457,28 @@ fun App(
                             }
                         },
                         icon = {
-                            Icon(
-                                imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                                contentDescription = item.label
-                            )
+                            BadgedBox(
+                                badge = {
+                                    if (item.route == Destinations.UNDUHAN &&
+                                        activeDownloads.isNotEmpty()
+                                    ) {
+                                        Badge {
+                                            Text(
+                                                text = if (activeDownloads.size > 9) {
+                                                    "9+"
+                                                } else {
+                                                    activeDownloads.size.toString()
+                                                },
+                                            )
+                                        }
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                    contentDescription = item.label
+                                )
+                            }
                         },
                         label = { Text(item.label) },
                         colors = NavigationBarItemDefaults.colors(
@@ -450,33 +505,67 @@ fun App(
             }
         },
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Destinations.HOME,
-            modifier = Modifier.padding(innerPadding),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
         ) {
-            composable(Destinations.HOME) {
-                MultiDownloaderContent(
-                    viewModel = viewmodel,
-                    scrollState = scrollState,
-                    startDownload = ::startDownload,
-                    openSource = ::openSource
-                )
+            NavHost(
+                navController = navController,
+                startDestination = Destinations.HOME,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                composable(Destinations.HOME) {
+                    MultiDownloaderContent(
+                        viewModel = viewmodel,
+                        scrollState = scrollState,
+                        startDownload = ::startDownload,
+                        openSource = ::openSource
+                    )
+                }
+                composable(Destinations.GALLERY) {
+                    GalleryScreen(
+                        vm = galleryViewModel,
+                        //navController = navController
+                    )
+                }
+                composable(Destinations.UNDUHAN) {
+                    DownloadsScreen(viewModel = viewmodel)
+                }
+                composable(Destinations.SETTINGS) {
+                    SettingsScreen(
+                        preferences = userPreferences,
+                        isFloatingRunning = isFloatingRunning,
+                        onToggleFloating = onToggleFloating,
+                        onThemeChange = viewmodel::setThemeMode,
+                        onUsernameChange = viewmodel::setUsername,
+                        onMaxConcurrentChange = viewmodel::setMaxConcurrentDownloads,
+                        onSaveApiKey = viewmodel::setTiktokApiKey,
+                        onClearApiKey = viewmodel::clearTiktokApiKey,
+                        onTestApiKey = viewmodel::testTikwmApiKey,
+                        onClearApiKeyTest = viewmodel::clearApiKeyTestState,
+                        apiKeyTestState = apiKeyTestState,
+                        onClearHistory = viewmodel::clearHistory,
+                        onResetSettings = viewmodel::resetToDefaults,
+                    )
+                }
             }
-            composable(Destinations.HISTORI) {
-                HistoriScreen(
-                    viewModel = viewmodel,
-                    //navController = navController
-                )
-            }
-            composable(Destinations.SETTINGS) {
-                SettingsScreen(
-                    isFloatingRunning =// userPreferences.
-                    isFloatingRunning,
-                    onToggleFloating = onToggleFloating
-                       /** { value ->
-                        viewmodel.setFloatingRunning(value)
-                    }*/,
+
+            if (activeDownloads.isNotEmpty() && currentRoute != Destinations.UNDUHAN) {
+                ActiveDownloadBanner(
+                    tasks = activeDownloads,
+                    onClick = {
+                        navController.navigate(Destinations.UNDUHAN) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                 )
             }
         }
@@ -663,4 +752,3 @@ private fun ToastCard(message: String, type: ToastType) {
         Text(text = message, color = colorScheme.onSurface, fontSize = 12.8.sp, lineHeight = 19.sp)
     }
 }
-
