@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ehan.downloaders.AppConfig
 import com.ehan.downloaders.Downloaders
+import com.ehan.downloaders.data.AppRuntimeSettings
 import com.ehan.downloaders.data.HistoryStore
 import com.ehan.downloaders.data.UserPreferences
 import com.ehan.downloaders.data.UserPreferencesRepository
@@ -27,6 +28,7 @@ import com.ehan.downloaders.model.ToastType
 import com.ehan.downloaders.model.DurationToast
 import com.ehan.downloaders.model.HistoryItem
 import com.ehan.downloaders.model.UiEvent
+import com.ehan.downloaders.util.DownloadFolder
 import com.ehan.downloaders.util.Format
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -324,6 +326,19 @@ class MainViewModel(
         }
     }
 
+    fun setDownloadSubfolder(value: String) {
+        val normalized = DownloadFolder.normalize(value)
+        viewModelScope.launch {
+            repository.setDownloadSubfolder(normalized)
+            notify(
+                UiEvent(
+                    message = "Folder unduhan diubah ke Downloads/$normalized.",
+                    type = ToastType.SUCCESS,
+                ),
+            )
+        }
+    }
+
     fun setTiktokApiKey(value: String) {
         val normalized = value.trim()
         clearApiKeyTestState()
@@ -422,6 +437,7 @@ class MainViewModel(
 
     fun resetToDefaults() {
         DownloadEngine.setMaxConcurrent(AppConfig.DEFAULT_CONCURRENT_DOWNLOADS)
+        AppRuntimeSettings.setDownloadSubfolder(DownloadFolder.DEFAULT)
         clearApiKeyTestState()
         viewModelScope.launch {
             repository.clearAll()

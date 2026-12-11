@@ -241,6 +241,20 @@ fun App(
         }
     }
 
+    // Saat aplikasi dibuka, nyalakan pop-up otomatis jika layanan belum berjalan.
+    // Hanya dilakukan jika izin hamparan sudah ada; kalau belum, pengguna tetap
+    // diarahkan lewat tombol di Pengaturan. Penanda ini mencegah layanan dinyalakan
+    // ulang setelah pengguna mematikannya pada sesi yang sama.
+    var autoStartFloatingChecked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isFloatingRunning) {
+        if (!autoStartFloatingChecked) {
+            autoStartFloatingChecked = true
+            if (!isFloatingRunning && FloatingDownloaderService.canDrawOverlays(context)) {
+                startFloatingService()
+            }
+        }
+    }
+
     val overlayPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
@@ -540,6 +554,7 @@ fun App(
                         onThemeChange = viewmodel::setThemeMode,
                         onUsernameChange = viewmodel::setUsername,
                         onMaxConcurrentChange = viewmodel::setMaxConcurrentDownloads,
+                        onDownloadFolderChange = viewmodel::setDownloadSubfolder,
                         onSaveApiKey = viewmodel::setTiktokApiKey,
                         onClearApiKey = viewmodel::clearTiktokApiKey,
                         onTestApiKey = viewmodel::testTikwmApiKey,

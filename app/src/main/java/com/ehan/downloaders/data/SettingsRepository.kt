@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 import com.ehan.downloaders.AppConfig
 import com.ehan.downloaders.ui.theme.ThemeMode
+import com.ehan.downloaders.util.DownloadFolder
 
 data class UserPreferences(
     val username: String = "Pengguna Android",
@@ -24,6 +25,8 @@ data class UserPreferences(
     val maxConcurrentDownloads: Int = AppConfig.DEFAULT_CONCURRENT_DOWNLOADS,
     /** Kunci custom dari dashboard TikWM. Kosong berarti memakai kunci bawaan APK. */
     val tiktokApiKey: String = "",
+    /** Subfolder relatif di dalam Downloads, mis. `Downloaders` atau `Downloaders/TikTok`. */
+    val downloadSubfolder: String = DownloadFolder.DEFAULT,
 )
 
 class UserPreferencesRepository(
@@ -38,6 +41,7 @@ class UserPreferencesRepository(
         val FLOATINGRUNNING = booleanPreferencesKey("floating_running")
         val MAX_CONCURRENT_DOWNLOADS = intPreferencesKey("max_concurrent_downloads")
         val TIKTOK_API_KEY = stringPreferencesKey("tiktok_api_key")
+        val DOWNLOAD_SUBFOLDER = stringPreferencesKey("download_subfolder")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -61,6 +65,9 @@ class UserPreferencesRepository(
                 AppConfig.MAX_CONCURRENT_DOWNLOADS,
             )
             val tiktokApiKey: String = preferences[PreferencesKeys.TIKTOK_API_KEY].orEmpty()
+            val downloadSubfolder: String = DownloadFolder.normalize(
+                preferences[PreferencesKeys.DOWNLOAD_SUBFOLDER],
+            )
             UserPreferences(
                 username = username,
                 isDarkTheme = isDarkTheme,
@@ -70,6 +77,7 @@ class UserPreferencesRepository(
                 isFloatingRunning = isFloatingRunning,
                 maxConcurrentDownloads = maxConcurrentDownloads,
                 tiktokApiKey = tiktokApiKey,
+                downloadSubfolder = downloadSubfolder,
             )
         }
 
@@ -126,6 +134,14 @@ class UserPreferencesRepository(
 
     suspend fun clearTiktokApiKey() = setTiktokApiKey("")
 
+    suspend fun setDownloadSubfolder(value: String) {
+        val normalized = DownloadFolder.normalize(value)
+        AppRuntimeSettings.setDownloadSubfolder(normalized)
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.DOWNLOAD_SUBFOLDER] = normalized
+        }
+    }
+
     private suspend fun setCounter(angka: Int, tipe: String = "set") {
         dataStore.edit { preferences ->
             val current = preferences[PreferencesKeys.COUNTER] ?: 0
@@ -166,5 +182,6 @@ class UserPreferencesRepository(
             preferences.clear()
         }
         AppRuntimeSettings.setCustomTikwmApiKey("")
+        AppRuntimeSettings.setDownloadSubfolder(DownloadFolder.DEFAULT)
     }
 }

@@ -1,5 +1,6 @@
 package com.ehan.downloaders.download
 
+import com.ehan.downloaders.util.DownloadFolder
 import java.util.UUID
 
 /** Status unduhan yang dikelola langsung oleh aplikasi (bukan DownloadManager sistem). */
@@ -36,6 +37,8 @@ data class InAppDownload(
     val source: String,
     val thumbnailUrl: String? = null,
     val sourceUrl: String,
+    /** Subfolder yang dipakai saat item ini diantrekan. */
+    val storageFolder: String = DownloadFolder.DEFAULT,
     val status: InAppDownloadStatus = InAppDownloadStatus.QUEUED,
     val bytesDownloaded: Long = 0L,
     val totalBytes: Long = 0L,

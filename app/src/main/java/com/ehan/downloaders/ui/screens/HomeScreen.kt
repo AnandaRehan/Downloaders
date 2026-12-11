@@ -396,7 +396,7 @@ fun MultiDownloaderContent(
 private val ONBOARDING_STEPS = listOf(
     Triple("01", "Tempel link", "Salin link video dari aplikasi atau browser, lalu tempel di kolom atas."),
     Triple("02", "Pilih kualitas", "Tersedia HD tanpa watermark, SD, versi watermark, dan audio MP3."),
-    Triple("03", "Unduh & pantau", "Klik tombol unduhan. Progres tampil di tab Unduhan dan berkas masuk ke Downloads/Downloaders."),
+    Triple("03", "Unduh & pantau", "Klik tombol unduhan. Progres tampil di tab Unduhan dan berkas masuk ke folder unduhan pilihanmu."),
 )
 
 @Composable

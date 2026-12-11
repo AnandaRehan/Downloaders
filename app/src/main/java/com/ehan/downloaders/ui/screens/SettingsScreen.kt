@@ -70,6 +70,7 @@ import com.ehan.downloaders.data.UserPreferences
 import com.ehan.downloaders.ui.ApiKeyTestState
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.ui.theme.ThemeMode
+import com.ehan.downloaders.util.DownloadFolder
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -86,6 +87,7 @@ fun SettingsScreen(
     onThemeChange: (String) -> Unit,
     onUsernameChange: (String) -> Unit,
     onMaxConcurrentChange: (Int) -> Unit,
+    onDownloadFolderChange: (String) -> Unit,
     onSaveApiKey: (String) -> Unit,
     onClearApiKey: () -> Unit,
     onTestApiKey: (String) -> Unit,
@@ -103,6 +105,8 @@ fun SettingsScreen(
     var apiKeyVisible by rememberSaveable { mutableStateOf(false) }
     var showNameDialog by rememberSaveable { mutableStateOf(false) }
     var nameDraft by rememberSaveable { mutableStateOf(preferences.username) }
+    var showFolderDialog by rememberSaveable { mutableStateOf(false) }
+    var folderDraft by rememberSaveable { mutableStateOf(preferences.downloadSubfolder) }
     var confirmation by remember { mutableStateOf<SettingsConfirmation?>(null) }
 
     // Ikuti perubahan dari DataStore tanpa menimpa ketikan yang belum disimpan.
@@ -183,10 +187,14 @@ fun SettingsScreen(
                 color = colors.outlineVariant,
             )
 
-            SettingsInfoRow(
+            SettingsClickableRow(
                 icon = Icons.Download2,
                 title = "Folder penyimpanan",
-                subtitle = "Downloads/Downloaders · Android 10+ memakai MediaStore",
+                subtitle = "Downloads/${preferences.downloadSubfolder} · ketuk untuk mengubah",
+                onClick = {
+                    folderDraft = preferences.downloadSubfolder
+                    showFolderDialog = true
+                },
             )
         }
 
@@ -409,7 +417,7 @@ fun SettingsScreen(
             SettingsClickableRow(
                 icon = Icons.Refresh,
                 title = "Reset pengaturan",
-                subtitle = "Kembalikan tema, kunci API, dan batas unduhan ke awal.",
+                subtitle = "Kembalikan tema, kunci API, folder, dan batas unduhan ke awal.",
                 onClick = { confirmation = SettingsConfirmation.RESET_SETTINGS },
                 destructive = true,
             )
@@ -425,6 +433,76 @@ fun SettingsScreen(
                 subtitle = "${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_TYPE}) · sumber data TikWM",
             )
         }
+    }
+
+    if (showFolderDialog) {
+        val normalizedFolder = DownloadFolder.normalize(folderDraft)
+        AlertDialog(
+            onDismissRequest = { showFolderDialog = false },
+            title = { Text("Folder penyimpanan") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = folderDraft,
+                        onValueChange = { folderDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Subfolder") },
+                        placeholder = { Text("Downloaders/TikTok") },
+                        supportingText = {
+                            Text(
+                                text = "Contoh: Downloaders atau Downloaders/TikTok",
+                                fontSize = 11.sp,
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                onDownloadFolderChange(normalizedFolder)
+                                showFolderDialog = false
+                            },
+                        ),
+                    )
+                    Text(
+                        text = "Lokasi: Downloads/$normalizedFolder",
+                        color = colors.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (!DownloadFolder.isNormalized(folderDraft)) {
+                        Text(
+                            text = "Nama folder akan dirapikan otomatis agar aman.",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                    Text(
+                        text = "Berlaku untuk unduhan baru. Folder dibuat otomatis.",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 11.5.sp,
+                        lineHeight = 17.sp,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDownloadFolderChange(normalizedFolder)
+                        showFolderDialog = false
+                    },
+                ) {
+                    Text("Simpan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFolderDialog = false }) {
+                    Text("Batal")
+                }
+            },
+        )
     }
 
     if (showNameDialog) {
@@ -479,7 +557,7 @@ fun SettingsScreen(
             text = {
                 Text(
                     if (isReset) {
-                        "Tema, nama, kunci API custom, dan batas unduhan akan dikembalikan ke awal. Riwayat dan berkas unduhan tidak terhapus."
+                        "Tema, nama, kunci API custom, folder, dan batas unduhan akan dikembalikan ke awal. Riwayat dan berkas unduhan tidak terhapus."
                     } else {
                         "Semua riwayat analisa link akan dihapus. Tindakan ini tidak bisa dibatalkan."
                     },

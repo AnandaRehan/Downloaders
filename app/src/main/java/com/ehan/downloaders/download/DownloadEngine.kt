@@ -9,8 +9,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.ehan.downloaders.AppConfig
+import com.ehan.downloaders.data.AppRuntimeSettings
 import com.ehan.downloaders.data.DownloadItem
 import com.ehan.downloaders.data.GalleryDatabase
+import com.ehan.downloaders.util.DownloadFolder
 import com.ehan.downloaders.util.FileName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +44,6 @@ import kotlin.coroutines.coroutineContext
  */
 object DownloadEngine {
 
-    private const val FOLDER_NAME = "Downloaders"
     private const val BUFFER_SIZE = 64 * 1024
     private const val PROGRESS_INTERVAL_MS = 200L
     private const val USER_AGENT =
@@ -98,6 +99,9 @@ object DownloadEngine {
         attach(context)
         if (requests.isEmpty()) return emptyList()
 
+        // Kunci folder saat diantrekan agar perubahan pengaturan di tengah
+        // proses tidak memindahkan berkas yang sedang berjalan.
+        val storageFolder = AppRuntimeSettings.downloadSubfolder
         val tasks = requests.map { request ->
             InAppDownload(
                 id = request.id,
@@ -109,6 +113,7 @@ object DownloadEngine {
                 source = request.source,
                 thumbnailUrl = request.thumbnailUrl,
                 sourceUrl = request.sourceUrl,
+                storageFolder = storageFolder,
             )
         }
 
@@ -288,11 +293,12 @@ object DownloadEngine {
             targetUri = finalizeDestination(uri)
             targetFile = null
 
+            val storageFolder = DownloadFolder.normalize(task.storageFolder)
             val savedPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER_NAME/${task.fileName}"
+                "${Environment.DIRECTORY_DOWNLOADS}/$storageFolder/${task.fileName}"
             } else {
                 savedFile?.absolutePath
-                    ?: "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER_NAME/${task.fileName}"
+                    ?: "${Environment.DIRECTORY_DOWNLOADS}/$storageFolder/${task.fileName}"
             }
 
             update(task.id) {
@@ -366,6 +372,7 @@ object DownloadEngine {
     private fun createDestination(task: InAppDownload, mime: String): Destination {
         val context = appContext ?: throw IOException("Konteks aplikasi belum siap.")
         val fileName = safeFileName(task.fileName, mime)
+        val storageFolder = DownloadFolder.normalize(task.storageFolder)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
@@ -373,7 +380,7 @@ object DownloadEngine {
                 put(MediaStore.MediaColumns.MIME_TYPE, mime)
                 put(
                     MediaStore.MediaColumns.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER_NAME",
+                    "${Environment.DIRECTORY_DOWNLOADS}/$storageFolder",
                 )
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -381,7 +388,9 @@ object DownloadEngine {
                 MediaStore.VOLUME_EXTERNAL_PRIMARY,
             )
             val uri = context.contentResolver.insert(collection, values)
-                ?: throw IOException("Tidak bisa membuat berkas di folder Downloads.")
+                ?: throw IOException(
+                    "Tidak bisa membuat berkas di Downloads/$storageFolder.",
+                )
             val output = context.contentResolver.openOutputStream(uri)
                 ?: run {
                     runCatching { context.contentResolver.delete(uri, null, null) }
@@ -392,7 +401,7 @@ object DownloadEngine {
 
         val baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
             ?: File(context.filesDir, Environment.DIRECTORY_DOWNLOADS)
-        val dir = File(baseDir, FOLDER_NAME).apply { mkdirs() }
+        val dir = File(baseDir, storageFolder).apply { mkdirs() }
         val file = uniqueFile(dir, fileName)
         val uri = FileProvider.getUriForFile(
             context,

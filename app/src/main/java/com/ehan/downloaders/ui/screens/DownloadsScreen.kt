@@ -345,7 +345,7 @@ private fun DownloadCard(
                     )
                 } else if (item.status == InAppDownloadStatus.COMPLETED) {
                     Text(
-                        text = item.savedPath ?: "Tersimpan di Downloads/Downloaders",
+                        text = item.savedPath ?: "Tersimpan di Downloads/${item.storageFolder}",
                         color = colors.onSurfaceVariant,
                         fontSize = 10.5.sp,
                         maxLines = 1,
