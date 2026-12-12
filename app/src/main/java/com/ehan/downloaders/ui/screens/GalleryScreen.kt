@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.net.Uri
 import android.widget.Toast
 import android.widget.VideoView
@@ -47,10 +49,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +86,7 @@ import com.ehan.downloaders.data.DownloadItem
 import com.ehan.downloaders.ui.icons.Icons
 import com.ehan.downloaders.util.Format
 import com.ehan.downloaders.util.MediaFiles
+import kotlinx.coroutines.delay
 
 enum class MediaFilter(val label: String, val typeKey: String?) {
     ALL("Semua", null),
@@ -389,43 +395,15 @@ fun MediaPreviewDialog(
                             )
                         }
                         else -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(24.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(100.dp)
-                                        .clip(CircleShape)
-                                        .background(accentColor.copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.MusicNote,
-                                        contentDescription = null,
-                                        tint = accentColor,
-                                        modifier = Modifier.size(54.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(20.dp))
-
-                                Text(
-                                    text = media.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "${media.source.uppercase()} Audio MP3 • ${media.fileSizeFormatted.orEmpty()}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White.copy(alpha = 0.7f)
-                                )
-                            }
+                            val audioUrl = MediaFiles.resolve(context, media.filePath)?.toString()
+                                ?: media.filePath
+                            InlineAudioPlayer(
+                                context = context,
+                                audioUrl = audioUrl,
+                                title = media.title,
+                                subtitle = "${media.source.uppercase()} Audio MP3 • ${media.fileSizeFormatted.orEmpty()}",
+                                accentColor = accentColor,
+                            )
                         }
                     }
                 }
@@ -514,6 +492,229 @@ fun MediaPreviewDialog(
             }
         }
     }
+}
+
+@Composable
+fun InlineAudioPlayer(
+    context: Context,
+    audioUrl: String,
+    title: String,
+    subtitle: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    var player by remember(audioUrl) { mutableStateOf<MediaPlayer?>(null) }
+    var isPrepared by remember(audioUrl) { mutableStateOf(false) }
+    var isPlaying by remember(audioUrl) { mutableStateOf(false) }
+    var durationMs by remember(audioUrl) { mutableStateOf(0) }
+    var positionMs by remember(audioUrl) { mutableStateOf(0) }
+    var isSeeking by remember(audioUrl) { mutableStateOf(false) }
+    var loadError by remember(audioUrl) { mutableStateOf<String?>(null) }
+
+    DisposableEffect(audioUrl) {
+        val mp = MediaPlayer()
+        player = mp
+        try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            mp.setDataSource(context, Uri.parse(audioUrl))
+            mp.setOnPreparedListener {
+                loadError = null
+                isPrepared = true
+                durationMs = it.duration.coerceAtLeast(0)
+            }
+            mp.setOnCompletionListener {
+                isPlaying = false
+                positionMs = durationMs
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                isPrepared = false
+                isPlaying = false
+                loadError = "Audio tidak bisa diputar."
+                true
+            }
+            mp.prepareAsync()
+        } catch (err: Exception) {
+            val errMsg = err.message
+            loadError = errMsg ?: "Audio tidak bisa diputar."
+            if (AppConfig.ISDEBUG && errMsg != null) {
+                Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show()
+            }
+        }
+        onDispose {
+            runCatching { mp.release() }
+            player = null
+        }
+    }
+
+    // Sinkronkan posisi slider dengan pemutar.
+    LaunchedEffect(isPlaying, isPrepared) {
+        while (isPlaying && isPrepared) {
+            if (!isSeeking) {
+                positionMs = runCatching { player?.currentPosition ?: 0 }.getOrDefault(0)
+            }
+            delay(300)
+        }
+    }
+
+    // Jeda otomatis saat aplikasi pindah ke background.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        runCatching { player?.pause() }
+        isPlaying = false
+    }
+
+    fun togglePlayback() {
+        val mp = player ?: return
+        if (!isPrepared) return
+        if (isPlaying) {
+            runCatching { mp.pause() }
+            isPlaying = false
+        } else {
+            runCatching { mp.start() }
+            isPlaying = true
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(100.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.2f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.MusicNote,
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(54.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        if (!isPrepared) {
+            if (loadError != null) {
+                Icon(
+                    imageVector = Icons.VolumeOffFill,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.size(32.dp),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = loadError.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.7f),
+                )
+            } else {
+                CircularProgressIndicator(
+                    color = accentColor,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(36.dp),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Menyiapkan audio…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.6f),
+                )
+            }
+        } else {
+            Slider(
+                value = if (durationMs > 0) {
+                    positionMs.coerceIn(0, durationMs).toFloat()
+                } else {
+                    0f
+                },
+                onValueChange = { value ->
+                    isSeeking = true
+                    positionMs = value.toInt()
+                },
+                onValueChangeFinished = {
+                    player?.let { mp -> runCatching { mp.seekTo(positionMs) } }
+                    isSeeking = false
+                },
+                valueRange = 0f..(if (durationMs > 0) durationMs.toFloat() else 1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = accentColor,
+                    activeTrackColor = accentColor,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.25f),
+                ),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = formatMediaDuration(positionMs),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.6f),
+                )
+                Text(
+                    text = formatMediaDuration(durationMs),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.6f),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            IconButton(
+                onClick = { togglePlayback() },
+                modifier = Modifier.size(64.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = accentColor,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.PauseFill else Icons.PlayArrowFill,
+                    contentDescription = if (isPlaying) "Jeda Audio" else "Putar Audio",
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun formatMediaDuration(ms: Int): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
 }
 
 @Composable
