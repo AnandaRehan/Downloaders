@@ -1,5 +1,6 @@
 package com.ehan.downloaders.data
 
+import com.ehan.downloaders.R
 import com.ehan.downloaders.model.ProviderInfo
 import java.net.URI
 
@@ -17,14 +18,29 @@ object Providers {
     fun get(id: String): ProviderInfo? = list.find { it.id == id }
 
     fun detect(rawUrl: String): ProviderInfo? {
-        val host = try {
-            URI.create(rawUrl.trim()).host?.lowercase() ?: return null
-        } catch (e: Exception) {
-            return null
-        }
-
+        val host = runCatching { URI.create(rawUrl.trim()).host?.lowercase() }.getOrNull() ?: return null
         return list.find { provider ->
             provider.domains.any { domain -> host == domain || host.endsWith(".$domain") }
         }
+    }
+
+    fun iconRes(id: String): Int? = when (id) {
+        "tiktok" -> R.drawable.ic_provider_tiktok
+        "instagram" -> R.drawable.ic_provider_instagram
+        "youtube" -> R.drawable.ic_provider_youtube
+        "facebook" -> R.drawable.ic_provider_facebook
+        "x" -> R.drawable.ic_provider_x
+        "spotify" -> R.drawable.ic_provider_spotify
+        else -> null
+    }
+
+    fun initial(id: String): String = when (id) {
+        "tiktok" -> "TT"
+        "instagram" -> "IG"
+        "youtube" -> "YT"
+        "facebook" -> "FB"
+        "x" -> "X"
+        "spotify" -> "SP"
+        else -> id.take(2).uppercase()
     }
 }

@@ -34,19 +34,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ehan.downloaders.ui.theme.AppPalette
 import com.ehan.downloaders.ui.theme.ThemeMode
 import com.ehan.downloaders.ui.MainViewModel
 import com.ehan.downloaders.ui.App
 import com.ehan.downloaders.ui.theme.DownloadersTheme
-import com.ehan.downloaders.data.DownloadDatabase
 
 class MainActivity : ComponentActivity() {
     private val viewmodel: MainViewModel by viewModels {
@@ -57,7 +57,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val database = DownloadDatabase.getDatabase(this)
         val sharedLink = intent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
 
         setContent {
@@ -72,12 +71,8 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
-            DownloadersTheme {
-                val downloadViewModel: DownloadViewModel = viewModel(
-                    factory = DownloadViewModelFactory(
-                        downloadDao = database.downloadDao()
-                    )
-                )
+            DownloadersTheme(darkTheme = isDark) {
+                val galleryViewModel: GalleryViewModel = viewModel()
 
                 Surface(
                     modifier = Modifier
@@ -91,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     
                     App(
                         viewmodel = viewmodel,
-                        downloadViewModel = downloadViewModel,
+                        galleryViewModel = galleryViewModel,
                         initialUrl = sharedLink
                     )
                 }

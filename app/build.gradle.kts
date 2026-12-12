@@ -56,7 +56,7 @@ val signingKeys = listOf(
 
 // 2. Tambahkan localProps ke dalam pengecekan signingKeys
 val releaseSigning: Map<String, String> = signingKeys.mapNotNull { name ->
-    getSecret(name, if (isReleaseBuild) "[SIGNING] " else null)?.let { name to it }
+    getSecret(name, if (!isDebugBuild) "[SIGNING] " else null)?.let { name to it }
 }.toMap()
 
 if (isReleaseBuild) {
@@ -79,7 +79,7 @@ android {
         versionName = "1.0"
 
         val keyTikwmApikey = "TIKWM_API_KEY"
-        val tikwmApiKey = getSecret(keyTikwmApikey, "[CONFIG]  ")
+        val tikwmApiKey = getSecret(keyTikwmApikey, "[CONFIG] ")
         // Wajib dibungkus \"...\" karena nilai ini ditulis langsung sebagai kode Java
         buildConfigField(
             "String",

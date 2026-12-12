@@ -1,15 +1,14 @@
 package com.ehan.downloaders.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+
+val LocalAppPalette = staticCompositionLocalOf { AppPalette.LIGHT }
 
 enum class ThemeMode(
     val label: String
@@ -20,69 +19,74 @@ enum class ThemeMode(
 }
 
 private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryDark,
-    onPrimary = OnPrimaryDark,
+    primary = AccentDark,
+    onPrimary = OnAccentDark,
     primaryContainer = PrimaryContainerDark,
     onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = SecondaryDark,
-    onSecondary = OnSecondaryDark,
+    secondary = AccentDark,
+    onSecondary = OnAccentDark,
     secondaryContainer = SecondaryContainerDark,
     onSecondaryContainer = OnSecondaryContainerDark,
-    tertiary = TertiaryDark,
-    onTertiary = OnTertiaryDark,
+    tertiary = AccentDark,
+    onTertiary = OnAccentDark,
     tertiaryContainer = TertiaryContainerDark,
     onTertiaryContainer = OnTertiaryContainerDark,
-    background = BackgroundDark,
-    onBackground = OnBackgroundDark,
+    background = CanvasDark,
+    onBackground = TextDark,
     surface = SurfaceDark,
-    onSurface = OnSurfaceDark,
+    onSurface = TextDark,
     surfaceVariant = SurfaceVariantDark,
-    onSurfaceVariant = OnSurfaceVariantDark,
+    onSurfaceVariant = MutedDark,
+    surfaceContainerLow = SurfaceDark,
+    surfaceContainer = SurfaceRaisedDark,
+    surfaceContainerHigh = SurfaceRaisedDark,
+    surfaceContainerHighest = SurfaceVariantDark,
     outline = OutlineDark,
-    outlineVariant = OutlineVariantDark
+    outlineVariant = OutlineSoftDark,
+    error = ErrorDark,
+    onError = OnErrorDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = PrimaryLight,
-    onPrimary = OnPrimaryLight,
+    primary = AccentLight,
+    onPrimary = OnAccentLight,
     primaryContainer = PrimaryContainerLight,
     onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
+    secondary = AccentLight,
+    onSecondary = OnAccentLight,
     secondaryContainer = SecondaryContainerLight,
     onSecondaryContainer = OnSecondaryContainerLight,
-    tertiary = TertiaryLight,
-    onTertiary = OnTertiaryLight,
+    tertiary = AccentLight,
+    onTertiary = OnAccentLight,
     tertiaryContainer = TertiaryContainerLight,
     onTertiaryContainer = OnTertiaryContainerLight,
-    background = BackgroundLight,
-    onBackground = OnBackgroundLight,
+    background = CanvasLight,
+    onBackground = TextLight,
     surface = SurfaceLight,
-    onSurface = OnSurfaceLight,
+    onSurface = TextLight,
     surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = OnSurfaceVariantLight,
+    onSurfaceVariant = MutedLight,
+    surfaceContainerLow = SurfaceLight,
+    surfaceContainer = SurfaceRaisedLight,
+    surfaceContainerHigh = SurfaceRaisedLight,
+    surfaceContainerHighest = SurfaceVariantLight,
     outline = OutlineLight,
-    outlineVariant = OutlineVariantLight
+    outlineVariant = OutlineSoftLight,
+    error = ErrorLight,
+    onError = OnErrorLight
 )
 
 @Composable
 fun DownloadersTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val palette = if (darkTheme) AppPalette.DARK else AppPalette.LIGHT
+    CompositionLocalProvider(LocalAppPalette provides palette) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = Typography,
+            content = content
+        )
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }

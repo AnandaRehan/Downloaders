@@ -5,7 +5,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.serialization.Serializable
 
-/** Platform yang tampil sebagai chip di bagian hero. */
 data class ProviderInfo(
     val id: String,
     val name: String,
@@ -30,9 +29,11 @@ data class Stats(
 enum class DownloadType { VIDEO, AUDIO, IMAGE }
 
 data class DownloadOption(
+    val platform: String,
     val label: String,
     val sublabel: String = "",
     val url: String,
+    val sourceUrl: String,
     val filename: String,
     val type: DownloadType = DownloadType.VIDEO,
     val accent: Boolean = false,
@@ -60,6 +61,16 @@ data class HistoryItem(
     val time: Long,
 )
 
+@Serializable
+data class GaleryItem(
+    val title: String,
+    val thumbnail: String,
+    val platform: String,
+    val platformName: String,
+    val sourceUrl: String,
+    val time: Long,
+)
+
 sealed interface HomeUiState {
     data object Idle : HomeUiState
     data class Loading(val message: String, val provider: ProviderInfo? = null) : HomeUiState
@@ -77,7 +88,7 @@ enum class ToastType { INFO, SUCCESS, ERROR }
 data class UiEvent(
     val message: String,
     val type: ToastType = ToastType.INFO,
-    val duration: DurationToast = DurationToast.Snackbar(),
+    val duration: DurationToast = DurationToast.Millis(3000L),
     val withDismissAction: Boolean = false,
 )
 

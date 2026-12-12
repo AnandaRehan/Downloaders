@@ -35,18 +35,37 @@ class HistoryStore(private val context: Context) {
         .flowOn(Dispatchers.IO)
 
     suspend fun add(result: MediaResult) {
-        val sourceUrl = Format.safeUrl(result.sourceUrl) ?: return
-        val provider = Providers.get(result.platform)
+        add(
+            title = result.title,
+            thumbnail = result.thumbnail,
+            platform = result.platform,
+            sourceUrl = result.sourceUrl,
+        )
+    }
+
+    /**
+     * Dipakai oleh jalur di luar ViewModel (mis. FloatingDownloadProcessor)
+     * yang tidak membentuk [MediaResult] lengkap.
+     */
+    suspend fun add(
+        title: String,
+        thumbnail: String?,
+        platform: String,
+        sourceUrl: String,
+        time: Long = System.currentTimeMillis(),
+    ) {
+        val safeSource = Format.safeUrl(sourceUrl) ?: return
+        val provider = Providers.get(platform)
 
         context.historyDataStore.edit { prefs ->
-            val current = decode(prefs[ITEMS_KEY]).filter { it.sourceUrl != sourceUrl }
+            val current = decode(prefs[ITEMS_KEY]).filter { it.sourceUrl != safeSource }
             val item = HistoryItem(
-                title = result.title,
-                thumbnail = Format.safeUrl(result.thumbnail).orEmpty(),
-                platform = result.platform,
-                platformName = provider?.name ?: result.platform,
-                sourceUrl = sourceUrl,
-                time = System.currentTimeMillis(),
+                title = title,
+                thumbnail = Format.safeUrl(thumbnail).orEmpty(),
+                platform = platform,
+                platformName = provider?.name ?: platform,
+                sourceUrl = safeSource,
+                time = time,
             )
             prefs[ITEMS_KEY] = json.encodeToString((listOf(item) + current).take(LIMIT))
         }

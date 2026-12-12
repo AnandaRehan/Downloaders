@@ -16,11 +16,10 @@ import com.ehan.downloaders.ui.theme.DownloadersTheme
 @Composable
 fun AboutScreen(modifier: Modifier = Modifier) {
     val highlights = listOf(
-        "Jetpack Compose + Material 3",
-        "Navigation Compose dengan bottom bar",
-        "Kotlin 2.0 dan Gradle Kotlin DSL",
-        "Dynamic color (Android 12+) dan dark theme",
-        "State disimpan dengan rememberSaveable",
+        "Tempel tautan dari TikTok, Instagram, YouTube, Facebook, X, atau Spotify.",
+        "Pilih kualitas video, gambar, atau audio yang tersedia.",
+        "Riwayat unduhan tersimpan di perangkat dan bisa dibuka lagi.",
+        "Tema mengikuti pengaturan sistem atau bisa diatur manual.",
     )
 
     Column(
@@ -34,7 +33,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "Proyek starter ini bisa dipakai sebagai fondasi aplikasi Android baru.",
+            text = "Lashint Downloader membantu mengambil media dari tautan yang kamu tempel, lalu menyimpannya ke perangkat.",
             style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(Modifier.height(24.dp))

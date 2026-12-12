@@ -1,31 +1,34 @@
 package com.ehan.downloaders.ui
 
 import android.app.Application
-import android.app.DownloadManager
 import android.content.Context
-import android.net.Uri
-import android.os.Build
-import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ehan.downloaders.AppConfig
 import com.ehan.downloaders.Downloaders
+import com.ehan.downloaders.data.AppRuntimeSettings
 import com.ehan.downloaders.data.HistoryStore
 import com.ehan.downloaders.data.UserPreferences
 import com.ehan.downloaders.data.UserPreferencesRepository
 import com.ehan.downloaders.data.Providers
 import com.ehan.downloaders.data.TiktokRepository
+import com.ehan.downloaders.data.TikwmAccountInfo
+import com.ehan.downloaders.download.DownloadEngine
+import com.ehan.downloaders.download.InAppDownloadRequest
 // import com.ehan.downloaders.ui.Destinations
 import com.ehan.downloaders.ui.theme.ThemeMode
 import com.ehan.downloaders.model.DownloadOption
+import com.ehan.downloaders.model.DownloadType
 import com.ehan.downloaders.model.HomeUiState
 import com.ehan.downloaders.model.ToastType
 import com.ehan.downloaders.model.DurationToast
 import com.ehan.downloaders.model.HistoryItem
 import com.ehan.downloaders.model.UiEvent
+import com.ehan.downloaders.util.DownloadFolder
 import com.ehan.downloaders.util.Format
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,13 +38,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-data class UiNotification(
-    val id: Long = System.currentTimeMillis(),
-    val message: String
-)
+sealed interface ApiKeyTestState {
+    data object Idle : ApiKeyTestState
+    data object Loading : ApiKeyTestState
+    data class Success(val account: TikwmAccountInfo) : ApiKeyTestState
+    data class Error(val message: String) : ApiKeyTestState
+}
 
 class MainViewModel(
     application: Application,
@@ -66,6 +73,9 @@ class MainViewModel(
         initialValue = emptyList(),
     )
 
+    /** Progres unduhan internal aplikasi, dipakai tab Unduhan + banner. */
+    val downloads = DownloadEngine.downloads
+
     var url: String by androidx.compose.runtime.mutableStateOf("")
         private set
 
@@ -74,8 +84,9 @@ class MainViewModel(
 
     val busy: Boolean get() = uiState is HomeUiState.Loading
 
-    private val _statusMessage = MutableStateFlow<UiNotification?>(null)
-    val statusMessage: StateFlow<UiNotification?> = _statusMessage.asStateFlow()
+    private val _apiKeyTestState = MutableStateFlow<ApiKeyTestState>(ApiKeyTestState.Idle)
+    val apiKeyTestState: StateFlow<ApiKeyTestState> = _apiKeyTestState.asStateFlow()
+    private var apiKeyTestJob: Job? = null
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -105,48 +116,76 @@ class MainViewModel(
     }
 
     fun submit() {
+        val value = url.trim() // : String
         if (uiState is HomeUiState.Loading) return
-        uiState = HomeUiState.Loading(
-            message = "Menganalisa...",
-        )
+        if (value.isNotBlank()) {
+            uiState = HomeUiState.Loading(
+                message = "Menganalisa...",
+            )
+        }
         viewModelScope.launch {
             delay(200)
-        val value = url.trim()
+            if (value.isBlank()) {
+                notify(UiEvent(message = "Tempel link dulu ya.", type = ToastType.ERROR))
+                uiState = HomeUiState.Idle
+                return@launch
+            }
 
-        if (value.isBlank()) {
-            notify(UiEvent(message = "Tempel link dulu ya.", type = ToastType.ERROR))
-            uiState = HomeUiState.Idle
-            return@launch
-        }
+            val test = when {
+                value.lowercase() == "tiktok" -> "tiktok"
+                else -> null
+            } // : String?
 
-        if (!Format.isWebUrl(value)) {
-            notify(UiEvent(message = "Link tidak valid. Periksa kembali.", type = ToastType.ERROR))
-            uiState = HomeUiState.Idle
-            return@launch
-        }
+            if (!Format.isWebUrl(value) && test == null) {
+                notify(UiEvent(message = "Link tidak valid. Periksa kembali.", type = ToastType.ERROR))
+                uiState = HomeUiState.Idle
+                return@launch
+            }
 
-        uiState = HomeUiState.Loading(
-            message = "Memproses Link...",
-        )
+            uiState = HomeUiState.Loading(
+                message = "Memproses Link...",
+            )
 
-        delay(200)
-        val provider = Providers.detect(value)
-        if (provider == null) {
-            notify(UiEvent(message = "Platform belum didukung. Saat ini baru TikTok yang aktif.", type = ToastType.ERROR))
-            uiState = HomeUiState.Idle
-            return@launch
-        }
-        if (!provider.enabled) {
-            notify(UiEvent(message ="${provider.name} segera hadir.",type = ToastType.INFO))
-            uiState = HomeUiState.Idle
-            return@launch
-        }
-        uiState = HomeUiState.Loading(
-            message = "Mengambil media dari ${provider.name}…",
-            provider = provider
-        )
-        launch {
-            runCatching { TiktokRepository.resolve(value) }
+            delay(200)
+            val provider = if (test != null) { Providers.get(test) } else { Providers.detect(value) }
+            if (provider == null) {
+                if (test  != null) {
+                    notify(UiEvent(message = "Link tidak valid. Periksa kembali.", type = ToastType.ERROR))
+                    uiState = HomeUiState.Idle
+                    return@launch
+                } else {
+                    notify(UiEvent(message = "Platform belum didukung. Saat ini.", type = ToastType.ERROR))
+                    uiState = HomeUiState.Idle
+                    return@launch
+                }
+            }
+            if (!provider.enabled && test == null) {
+                notify(UiEvent(message ="${provider.name} segera hadir.",type = ToastType.INFO))
+                uiState = HomeUiState.Idle
+                return@launch
+            }
+            uiState = HomeUiState.Loading(
+                message = "Mengambil media dari ${provider.name}…",
+                provider = provider
+            )
+            launch {
+                runCatching {
+                    when (provider.id) {
+                        "tiktok" -> {
+                            if (test != null) {
+                                val hasil = TiktokRepository.getTest()
+                                if (hasil != null) {
+                                    hasil
+                                } else {
+                                    throw Exception()
+                                }
+                            } else {
+                                TiktokRepository.resolve(value)
+                            }
+                        }
+                        else -> throw Exception("Platform belum didukung. Saat ini.")
+                    }
+                }
                 .onSuccess { result ->
                     uiState = HomeUiState.Success(result)
                     historyStore.add(result)
@@ -159,7 +198,7 @@ class MainViewModel(
                     )
                     notify(UiEvent(message ="Gagal mengambil media. Lihat detail di kartu hasil.", type = ToastType.ERROR))
                 }
-        }
+            }
         }
     }
 
@@ -190,7 +229,7 @@ class MainViewModel(
         }
     }
 
-    /** Unduhan memakai DownloadManager sistem (folder Downloads). */
+    /** Unduhan dikelola sendiri oleh aplikasi, progres tampil di tab Unduhan. */
     fun download(context: Context, option: DownloadOption) {
         val mediaUrl = Format.safeUrl(option.url)
         if (mediaUrl == null) {
@@ -199,61 +238,169 @@ class MainViewModel(
         }
 
         val appContext = context.applicationContext
-        val title = (uiState as? HomeUiState.Success)?.result?.title.orEmpty()
+        val result = (uiState as? HomeUiState.Success)?.result
+        val title = listOfNotNull(
+            option.platform.takeIf { it.isNotBlank() },
+            option.label.takeIf { it.isNotBlank() },
+            result?.title?.takeIf { it.isNotBlank() } ?: "TikTok ${System.currentTimeMillis().toString()}",
+        ).joinToString(" · ").ifBlank { "Media" }
 
-        try {
-            val request = DownloadManager.Request(Uri.parse(mediaUrl))
-                .setTitle(listOfNotNull(option.label, title.ifBlank { null }).joinToString(" · "))
-                .setDescription(option.sublabel.ifBlank { "Multi Downloader" })
-                .setMimeType(if (option.type.name == "AUDIO") "audio/mpeg" else "video/mp4")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(true)
+        val request = InAppDownloadRequest(
+            url = mediaUrl,
+            fileName = option.filename,
+            title = title,
+            mimeType = when (option.type) {
+                DownloadType.AUDIO -> "audio/mpeg"
+                DownloadType.IMAGE -> "image/jpeg"
+                DownloadType.VIDEO -> "video/mp4"
+            },
+            mediaType = option.type.name,
+            source = result?.platform ?: "downloaders",
+            thumbnailUrl = result?.thumbnail,
+            sourceUrl = option.sourceUrl,
+        )
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                request.setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_DOWNLOADS,
-                    option.filename,
-                )
-            } else {
-                // Tidak butuh izin WRITE_EXTERNAL_STORAGE untuk direktori aplikasi.
-                request.setDestinationInExternalFilesDir(
-                    appContext,
-                    Environment.DIRECTORY_DOWNLOADS,
-                    option.filename,
-                )
-            }
-
-            val manager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
-            notify(UiEvent(message="Unduhan dimulai. Cek folder Downloads / notifikasi.", type=ToastType.SUCCESS))
-        } catch (e: Exception) {
-            notify(UiEvent(message="Gagal memulai unduhan: ${e.message ?: "coba lagi"}", type =ToastType.ERROR))
-        }
+        DownloadEngine.enqueue(appContext, listOf(request))
+        notify(
+            UiEvent(
+                message = "Unduhan dimulai. Buka tab Unduhan untuk melihat progres.",
+                type = ToastType.SUCCESS,
+            ),
+        )
     }
+
+    fun cancelDownload(id: String) = DownloadEngine.cancel(id)
+
+    fun cancelAllDownloads() = DownloadEngine.cancelAll()
+
+    fun retryDownload(context: Context, id: String): Boolean =
+        DownloadEngine.retry(context.applicationContext, id)
+
+    fun openDownload(context: Context, id: String): String? =
+        DownloadEngine.open(context.applicationContext, id)
+
+    fun removeDownload(id: String) = DownloadEngine.remove(id)
+
+    fun clearFinishedDownloads() = DownloadEngine.clearFinished()
 
     fun setUsername(newUsername: String) {
         val trimmed = newUsername.trim()
         if (trimmed.isNotEmpty()) {
             viewModelScope.launch {
                 repository.updateUsername(trimmed)
-                _statusMessage.value = UiNotification(message = "Nama berhasil disimpan ke DataStore!")
+                notify(
+                    UiEvent(
+                        message = "Nama pengguna disimpan.",
+                        type = ToastType.SUCCESS,
+                    ),
+                )
             }
         }
     }
 
     fun setThemeMode(theme: String) {
+        val label = when (theme) {
+            ThemeMode.LIGHT.label -> "Terang"
+            ThemeMode.DARK.label -> "Gelap"
+            else -> "Sistem"
+        }
         viewModelScope.launch {
             repository.setThemeMode(theme)
-            _statusMessage.value = UiNotification(message = "Theme Mode Diubah ke $theme!")
+            notify(
+                UiEvent(
+                    message = "Tema diubah ke $label.",
+                    type = ToastType.SUCCESS,
+                ),
+            )
         }
+    }
+
+    fun setMaxConcurrentDownloads(value: Int) {
+        val normalized = value.coerceIn(
+            AppConfig.MIN_CONCURRENT_DOWNLOADS,
+            AppConfig.MAX_CONCURRENT_DOWNLOADS,
+        )
+        DownloadEngine.setMaxConcurrent(normalized)
+        viewModelScope.launch {
+            repository.setMaxConcurrentDownloads(normalized)
+        }
+    }
+
+    fun setDownloadSubfolder(value: String) {
+        val normalized = DownloadFolder.normalize(value)
+        viewModelScope.launch {
+            repository.setDownloadSubfolder(normalized)
+            notify(
+                UiEvent(
+                    message = "Folder unduhan diubah ke Downloads/$normalized.",
+                    type = ToastType.SUCCESS,
+                ),
+            )
+        }
+    }
+
+    fun setTiktokApiKey(value: String) {
+        val normalized = value.trim()
+        clearApiKeyTestState()
+        viewModelScope.launch {
+            repository.setTiktokApiKey(normalized)
+            val message = when {
+                normalized.isNotEmpty() -> "Kunci API custom disimpan."
+                AppConfig.HAS_BUILT_IN_TIKTOK_API_KEY ->
+                    "Kunci custom dihapus. Aplikasi memakai kunci bawaan."
+                else -> "Kunci API dihapus. Tambahkan kunci agar TikTok bisa diproses."
+            }
+            notify(UiEvent(message = message, type = ToastType.SUCCESS))
+        }
+    }
+
+    fun clearTiktokApiKey() = setTiktokApiKey("")
+
+    /**
+     * Uji kunci yang sedang diketik. Kolom kosong berarti menguji kunci
+     * bawaan APK (jika tersedia).
+     */
+    fun testTikwmApiKey(rawKey: String? = null) {
+        apiKeyTestJob?.cancel()
+        apiKeyTestJob = null
+
+        val candidate = rawKey?.trim().orEmpty().ifBlank { AppConfig.TIKTOK_API_KEY }
+        if (candidate.isBlank()) {
+            _apiKeyTestState.value = ApiKeyTestState.Error(
+                "Isi kunci API terlebih dahulu, lalu tekan Uji.",
+            )
+            return
+        }
+
+        _apiKeyTestState.value = ApiKeyTestState.Loading
+        apiKeyTestJob = viewModelScope.launch {
+            try {
+                val account = TiktokRepository.verifyApiKey(candidate)
+                _apiKeyTestState.value = ApiKeyTestState.Success(account)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _apiKeyTestState.value = ApiKeyTestState.Error(
+                    e.message?.takeIf { it.isNotBlank() } ?: "Gagal menguji kunci API.",
+                )
+            }
+        }
+    }
+
+    fun clearApiKeyTestState() {
+        apiKeyTestJob?.cancel()
+        apiKeyTestJob = null
+        _apiKeyTestState.value = ApiKeyTestState.Idle
     }
 
     fun toggleNotifications(enabled: Boolean) {
         viewModelScope.launch {
             repository.setNotificationsEnabled(enabled)
-            _statusMessage.value = UiNotification(
-                message = if (enabled) "Notifikasi diaktifkan" else "Notifikasi dimatikan"
+            notify(
+                UiEvent(
+                    message = if (enabled) "Notifikasi diaktifkan." else "Notifikasi dimatikan.",
+                    type = ToastType.SUCCESS,
+                ),
             )
         }
     }
@@ -274,22 +421,33 @@ class MainViewModel(
         }
     }
 
-    fun selectAccentColor(color: String) {
+    fun setFloatingRunning(value: Boolean) {
         viewModelScope.launch {
-            repository.setAccentColor(color)
-            _statusMessage.value = UiNotification(message = "Warna aksen diubah ke $color")
+            repository.setFloatingRunning(value)
         }
+    }
+
+    fun floatingRunningOff() {
+        setFloatingRunning(false)
+    }
+
+    fun floatingRunningOn() {
+        setFloatingRunning(true)
     }
 
     fun resetToDefaults() {
+        DownloadEngine.setMaxConcurrent(AppConfig.DEFAULT_CONCURRENT_DOWNLOADS)
+        AppRuntimeSettings.setDownloadSubfolder(DownloadFolder.DEFAULT)
+        clearApiKeyTestState()
         viewModelScope.launch {
             repository.clearAll()
-            _statusMessage.value = UiNotification(message = "DataStore Preferences telah di-reset ke nilai awal")
+            notify(
+                UiEvent(
+                    message = "Semua pengaturan dikembalikan ke awal.",
+                    type = ToastType.SUCCESS,
+                ),
+            )
         }
-    }
-
-    fun clearStatusMessage() {
-        _statusMessage.value = null
     }
 
     companion object {
