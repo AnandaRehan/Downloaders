@@ -18,6 +18,7 @@ Single-module Android app (`:app`, package `com.ehan.downloaders`): a TikTok med
 - Debug builds get applicationId suffix `.debug` and the launcher name "Downloaders (Debug)", so debug and release can coexist.
 - `local.properties` (or env/Gradle properties) supplies the built-in `TIKWM_API_KEY` and, for release, all four `RELEASE_*` signing values. Lookup order is environment variable → Gradle property → `local.properties`; see `local.properties.example` for names. Users can override the built-in key at runtime from Settings → API TikTok; the custom key is stored in DataStore and read through `data/AppRuntimeSettings`.
 - Any task name containing "Release" fails configuration unless all four signing values are present. A missing `TIKWM_API_KEY` does not fail the build; TikTok resolution throws at runtime instead.
+- Configuration cache is on in `gradle.properties` for local builds; CI overrides it with `--no-configuration-cache`. Entries are keyed by the requested task set (`assembleDebug` vs `assembleRelease`), and configuration-time logs (e.g. `[CONFIG] TIKWM_API_KEY -> ...`) only print when an entry is stored, not when it is reused. Delete `.gradle/configuration-cache` if an entry ever goes stale.
 - Release is R8-minified with resource shrinking; mapping is at `app/build/outputs/mapping/release/mapping.txt`.
 
 ## Architecture
